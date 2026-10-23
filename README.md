@@ -51,6 +51,8 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | [`docs/preexisting-tech.md`](docs/preexisting-tech.md) | TEEs, attestation standards, Keylime, Wiz, the gap | positioning vs prior art |
 | [`docs/low-level.md`](docs/low-level.md) | The actual protocol, byte-level, our addition | "how exactly does it work?" |
 | [`docs/papers.md`](docs/papers.md) | Assessed papers + honest source-quality notes | writing the literature review |
+| [`docs/proposal.md`](docs/proposal.md) | Scoped proposal: method, milestones, evaluation | understanding exact v0 build scope |
+| [`docs/threat-model.md`](docs/threat-model.md) | Adversary regimes (R1/R2), trust roots, attack table A1–A15 | explaining what is trusted and why |
 
 ---
 
@@ -63,6 +65,9 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 2026-10-21 | Added Wiz/env-scanning idea → reframed as continuous context-aware attestation (not "bolt Wiz on") | Avoids threat-model contradiction |
 | 2026-10-21 | Chose Thread A as the degree project; scoped to trust broker + verifier + negative tests | Buildable on laptop, defensible |
 | 2026-10-21 | Created glossary + preexisting-tech + low-level + papers docs | So user can explain to team/examiner |
+| 2026-10-23 | Wrote scoped proposal (`docs/proposal.md`) & threat model (`docs/threat-model.md`) | Replace open-ended C1–C7 spec with buildable Thread-A milestones M1–M6 |
+| 2026-10-23 | Simulator-only PKI with **real** crypto (COSE_Sign1 ES384, X.509 chains, ECDH/HKDF/AES-256-GCM), root trust pinned by fingerprint | No paid Nitro hardware or fake AWS signatures; arbitrary nonce/PCR/cert negative tests possible |
+| 2026-10-23 | Cross-domain evidence binding: posture token must assert matching `module_id` + `pcr3` | Defeats splicing clean host B's posture onto compromised host A's valid quote (attack A10) |
 
 ---
 
@@ -74,11 +79,11 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 2 | Research continuous attestation & posture | ✅ done | — | Keylime, Wiz, 5G VNF paper |
 | 3 | Read & assess research papers | ✅ done | — | 11 sources in `docs/papers.md` |
 | 4 | Write glossary + explainers | ✅ done | — | 4 docs under `docs/` |
-| 5 | **Write project proposal / scope doc** | ⬜ next | — | Problem, prior art, method, milestones, evaluation |
-| 6 | Draft patent-claim sketch (method claims) | ⬜ | — | After proposal |
-| 7 | Scaffold verifier (Rust) + Nitro doc parser | ⬜ | — | Hardware-light, use sample docs |
+| 5 | **Write project proposal / scope doc** | ✅ done | — | `docs/proposal.md` + `docs/threat-model.md` |
+| 6 | Draft patent-claim sketch (method claims) | ⬜ next | — | After proposal |
+| 7 | Scaffold verifier (Rust) + Nitro doc parser | ⬜ | — | Hardware-light; simulator NSM PKI with real COSE/X.509 |
 | 8 | Implement trust broker + posture signal | ⬜ | — | Core contribution |
-| 9 | Negative-test suite (fail-closed) | ⬜ | — | Replay / wrong measurement / stale TCB / toxic combo |
+| 9 | Negative-test suite (fail-closed) | ⬜ | — | Replay / wrong measurement / stale TCB / toxic combo / splicing |
 | 10 | Evaluation: latency + detection benchmarks | ⬜ | — | Comparison vs naive gate |
 | 11 | Novelty / patent search confirmation | ⬜ | — | Verify no 2025–26 pre-emption |
 
@@ -127,6 +132,6 @@ posture *all* fail closed, plus latency benchmarks and a comparison against a na
 
 ## 8. Next step (recommended)
 
-Write the **proposal/scope doc** (item 5): problem statement, honest prior-art survey, the trust-broker
-method, scoped milestones (verifier → broker → tests → eval), and an evaluation plan. Then a
-patent-claim sketch. Say the word and I'll draft it.
+1. Patent-claim sketch (`docs/patent-sketch.md`) and preliminary novelty screen (item 6, item 11).
+2. Milestone M2: pure-Rust workspace — `attest` verifier crate (X.509 chain + COSE_Sign1 ES384 + Nitro
+   payload checks) and `dev-nsm` simulator PKI / posture emitter, unit-tested on laptop.
