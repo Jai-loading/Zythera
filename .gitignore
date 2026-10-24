@@ -1,2 +1,14 @@
 # Project-local tooling / memory (not part of the idea source)
 .workbuddy/
+
+# Rust / Rust builds
+/target/
+**/*.rs.bk
+
+# Node / web build
+node_modules/
+dist/
+
+# Local tool caches
+.vscode/
+.idea/
