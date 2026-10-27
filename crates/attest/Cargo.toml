@@ -1,0 +1,21 @@
+[package]
+name = "attest"
+description = "C2/C3: Nitro-format attestation parser, COSE_Sign1 ES384 and X.509 chain verifier, offline bundle verifier"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+minicbor.workspace = true
+p384.workspace = true
+sha2.workspace = true
+x509-parser.workspace = true
+der.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[dev-dependencies]
+serde_json.workspace = true

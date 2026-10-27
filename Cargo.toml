@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = ["crates/attest", "crates/dev-nsm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+minicbor = { version = "0.25", features = ["alloc", "std", "derive"] }
+p384 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "ecdh", "sha384", "pkcs8"] }
+sha2 = "0.11"
+hkdf = "0.13"
+aes-gcm = "0.11"
+x509-parser = { version = "0.18", default-features = false }
+x509-cert = { version = "0.3", features = ["builder"] }
+der = { version = "0.8", features = ["alloc", "derive"] }
+spki = "0.8"
+const-oid = "0.10"
+rand_chacha = "0.10"
+rand_core = "0.10"

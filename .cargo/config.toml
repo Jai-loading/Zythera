@@ -1,0 +1,10 @@
+# This project uses a pure-Rust cryptographic stack (p384, sha2, hkdf, aes-gcm, x509-*),
+# so no MSVC or C compiler is required on native builds or wasm32 builds.
+#
+# On x86_64-pc-windows-gnu hosts without full MinGW binutils `as`, getrandom's default
+# sys_rng backend attempts to run dlltool -> as to generate import libraries. Selecting
+# the RDRAND backend uses the x86 CPU instruction directly (CPUID-checked, no FFI).
+# This section applies ONLY to native Windows GNU builds; wasm32 uses getrandom's
+# browser/JS crypto.getRandomValues backend via the wasm_js feature.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["--cfg", "getrandom_backend=\"rdrand\""]
