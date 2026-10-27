@@ -1,0 +1,20 @@
+[package]
+name = "dev-nsm"
+description = "Simulator-only Nitro NSM PKI, posture emitter, and enclave runtime (real crypto, simulated trust root)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+attest = { path = "../attest" }
+serde.workspace = true
+minicbor.workspace = true
+p384.workspace = true
+sha2.workspace = true
+x509-cert.workspace = true
+der.workspace = true
+rand_chacha.workspace = true
+rand_core.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

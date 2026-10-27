@@ -71,6 +71,8 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 2026-10-23 | Simulator-only PKI with **real** crypto (COSE_Sign1 ES384, X.509 chains, ECDH/HKDF/AES-256-GCM), root trust pinned by fingerprint | No paid Nitro hardware or fake AWS signatures; arbitrary nonce/PCR/cert negative tests possible |
 | 2026-10-23 | Cross-domain evidence binding: posture token must assert matching `module_id` + `pcr3` | Defeats splicing clean host B's posture onto compromised host A's valid quote (attack A10) |
 | 2026-10-24 | Narrowed novelty claim after preliminary screen: dropped "novel key broker / composite attestation" (Trustee KBS & CPU+GPU binding pre-date us) | Found prior art in Trustee KBS/EAR, KMS PCR conditions, CPU+GPU evidence binding; kept cross-bound CSPM posture + scoped envelope + R2 de-weighting |
+| 2026-10-27 | Rust workspace scaffolded (`attest` C2/C3, `dev-nsm` simulator); pure-Rust crypto (`p384` 0.14, `minicbor` 0.25, `x509-cert` 0.3, `x509-parser` 0.18); browser showcase via WebAssembly | Pure-Rust crates compile natively and to `wasm32-unknown-unknown` with no C compiler; same verifier runs on CLI and in browser for static Vercel/Netlify hosting |
+| 2026-10-27 | On `x86_64-pc-windows-gnu` select `getrandom` `rdrand` CPU backend via `.cargo/config.toml` | Avoids `dlltool -> as` import-lib build on machines without MinGW binutils / MSVC |
 
 ---
 
@@ -84,7 +86,7 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 4 | Write glossary + explainers | ✅ done | — | 4 docs under `docs/` |
 | 5 | **Write project proposal / scope doc** | ✅ done | — | `docs/proposal.md` + `docs/threat-model.md` |
 | 6 | Draft patent-claim sketch (method claims) | ✅ done | — | `docs/patent-sketch.md` (12 draft claims; non-legal sketch) |
-| 7 | Scaffold verifier (Rust) + Nitro doc parser | ⬜ | — | Hardware-light; simulator NSM PKI with real COSE/X.509 |
+| 7 | Scaffold verifier (Rust) + Nitro doc parser | 🟡 in progress | — | Workspace up; COSE/X.509 verifier next |
 | 8 | Implement trust broker + posture signal | ⬜ | — | Core contribution |
 | 9 | Negative-test suite (fail-closed) | ⬜ | — | Replay / wrong measurement / stale TCB / toxic combo / splicing |
 | 10 | Evaluation: latency + detection benchmarks | ⬜ | — | Comparison vs naive gate |

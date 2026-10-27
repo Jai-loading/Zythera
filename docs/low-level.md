@@ -120,6 +120,11 @@ context-weighted* gate. That is the contribution a paper/patent can claim.
 - The **verifier + trust broker + negative-test suite** can be built in pure Rust on a laptop using
   the documented Nitro attestation-doc format and **published sample documents / test vectors** —
   no paid hardware required for the core.
+- **v0 implementation choice (2026-10-27):** we build C2/C3 in `crates/attest` and the simulator NSM
+  PKI + posture emitter in `crates/dev-nsm`. Quotes use the Nitro CBOR `COSE_Sign1` layout above but
+  are signed by a **local simulated Root CA** (`trust_anchor = "simulated-dev-root"`), never claimed
+  to be AWS-signed; the verifier pins root certificate fingerprints from configuration. The Rust
+  core also compiles to WebAssembly for browser-based offline verification.
 - A **real** enclave (C1) and live cloud posture need Nitro-capable EC2 (paid) — treat as stretch.
 - Reproducible builds (C6) are required for the measurement to be auditable; without them the
   guarantee collapses to "trust the developer."
