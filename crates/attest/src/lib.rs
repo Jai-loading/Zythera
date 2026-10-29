@@ -10,7 +10,9 @@
 //! v0 uses a **simulated trust root** (see `dev-nsm`), clearly labeled in every report.
 //! All cryptographic operations are real (`P-384` / `SHA-384` / X.509 DER / CBOR).
 
+pub mod cose;
 pub mod error;
+pub mod payload;
 pub mod types;
 pub mod util;
 
