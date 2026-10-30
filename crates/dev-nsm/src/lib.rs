@@ -6,6 +6,7 @@
 pub mod measurement;
 pub mod nsm;
 pub mod pki;
+pub mod posture;
 
 pub use measurement::{
     default_good_pcrs, default_stale_kernel_pcrs, extend_pcr, hash_measurement, MeasurementLabels,

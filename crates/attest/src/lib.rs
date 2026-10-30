@@ -13,6 +13,7 @@
 pub mod cose;
 pub mod error;
 pub mod payload;
+pub mod posture;
 pub mod types;
 pub mod util;
 
