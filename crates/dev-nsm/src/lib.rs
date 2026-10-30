@@ -4,6 +4,9 @@
 //! never an AWS hardware root. Cryptography (X.509, COSE_Sign1, ES384, ECDH/HKDF/AES-GCM) is real.
 
 pub mod measurement;
+pub mod nsm;
+pub mod pki;
+pub mod posture;
 
 pub use measurement::{
     default_good_pcrs, default_stale_kernel_pcrs, extend_pcr, hash_measurement, MeasurementLabels,

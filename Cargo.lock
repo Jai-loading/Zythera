@@ -49,6 +49,8 @@ dependencies = [
  "getrandom",
  "minicbor",
  "p384",
+ "rand_chacha",
+ "rand_core",
  "serde",
  "serde_json",
  "sha2",
