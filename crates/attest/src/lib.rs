@@ -16,6 +16,8 @@ pub mod payload;
 pub mod posture;
 pub mod types;
 pub mod util;
+pub mod verify;
+pub mod x509;
 
 pub use error::AttestError;
 pub use types::{CheckResult, NitroPayload, PcrValue, TrustAnchorKind};

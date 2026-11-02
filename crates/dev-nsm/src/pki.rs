@@ -64,7 +64,7 @@ impl BuilderProfile for DevProfile {
                 .expect("ski encoding"),
         );
         let flags: der::flagset::FlagSet<KeyUsages> = if self.key_cert_sign {
-            (KeyUsages::KeyCertSign | KeyUsages::CRLSign | KeyUsages::DigitalSignature).into()
+            KeyUsages::KeyCertSign | KeyUsages::CRLSign | KeyUsages::DigitalSignature
         } else {
             KeyUsages::DigitalSignature.into()
         };
@@ -89,7 +89,7 @@ impl KeyCert {
     }
 
     pub fn fingerprint_sha384_hex(&self) -> String {
-        attest::hex_encode(&sha384_digest(&self.cert_der))
+        attest::hex_encode(sha384_digest(&self.cert_der))
     }
 
     pub fn pubkey_sec1(&self) -> Vec<u8> {
@@ -117,9 +117,8 @@ fn build_signed_cert(
 ) -> Vec<u8> {
     let spki =
         SubjectPublicKeyInfo::from_key(subject_key.verifying_key()).expect("SPKI from P-384 key");
-    let builder =
-        CertificateBuilder::new(profile, SerialNumber::from(serial), validity.clone(), spki)
-            .expect("valid certificate builder");
+    let builder = CertificateBuilder::new(profile, SerialNumber::from(serial), *validity, spki)
+        .expect("valid certificate builder");
     let cert = builder
         .build::<_, p384::ecdsa::DerSignature>(issuer_key)
         .expect("certificate signing");

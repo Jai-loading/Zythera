@@ -30,6 +30,13 @@ impl SimNsm {
         }
     }
 
+    pub fn with_pki(pki: PkiHierarchy, module_id: &str) -> Self {
+        Self {
+            pki,
+            module_id: module_id.to_string(),
+        }
+    }
+
     pub fn build_payload(
         &self,
         pcrs: &BTreeMap<u32, Vec<u8>>,

@@ -32,25 +32,33 @@ impl TrustAnchorKind {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CheckResult {
-    pub id: &'static str,
+    pub id: String,
     pub label: String,
     pub passed: bool,
     pub detail: String,
 }
 
 impl CheckResult {
-    pub fn pass(id: &'static str, label: impl Into<String>, detail: impl Into<String>) -> Self {
+    pub fn pass(
+        id: impl Into<String>,
+        label: impl Into<String>,
+        detail: impl Into<String>,
+    ) -> Self {
         Self {
-            id,
+            id: id.into(),
             label: label.into(),
             passed: true,
             detail: detail.into(),
         }
     }
 
-    pub fn fail(id: &'static str, label: impl Into<String>, detail: impl Into<String>) -> Self {
+    pub fn fail(
+        id: impl Into<String>,
+        label: impl Into<String>,
+        detail: impl Into<String>,
+    ) -> Self {
         Self {
-            id,
+            id: id.into(),
             label: label.into(),
             passed: false,
             detail: detail.into(),
