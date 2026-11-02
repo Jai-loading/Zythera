@@ -39,10 +39,10 @@ impl MeasurementLabels {
         // Initialize PCR slots from zero and extend the boot measurement into each slot,
         // mirroring the real PCR extend semantics in docs/glossary.md section 3.
         let zero = [0u8; PCR_SIZE];
-        let eif = extend_pcr(&zero, &hash_measurement("eif", &self.eif_image));
-        let kernel = extend_pcr(&zero, &hash_measurement("kernel", &self.kernel));
-        let app = extend_pcr(&zero, &hash_measurement("app", &self.app_config));
-        let iam = extend_pcr(&zero, &hash_measurement("iam-role", &self.iam_role));
+        let eif = extend_pcr(&zero, &hash_measurement("eif", self.eif_image));
+        let kernel = extend_pcr(&zero, &hash_measurement("kernel", self.kernel));
+        let app = extend_pcr(&zero, &hash_measurement("app", self.app_config));
+        let iam = extend_pcr(&zero, &hash_measurement("iam-role", self.iam_role));
         BTreeMap::from([
             (PCR0_EIF, eif.to_vec()),
             (PCR1_KERNEL, kernel.to_vec()),
