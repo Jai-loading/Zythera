@@ -39,6 +39,9 @@ To verify, a verifier:
    `64:1A:03:21…BB:5B`, valid to 2049); checks every signature and every expiry.
 6. Checks `nonce` matches (freshness) and `timestamp` is recent (anti-replay / stale-TCB).
 
+   *Code mapping:* implemented in `crates/attest/src/verify.rs::verify_quote`, `cose.rs`
+   (raw-slice `Sig_structure`, 96-byte `r || s` ES384), and `x509.rs` (chain to pinned root fingerprint).
+
 ### Step 5 — Key-release gating (the payoff)
 Only after the quote verifies does the **KMS** compare the PCR values against the *expected*
 measurement pinned in the key policy (e.g. `kms:RecipientAttestation:PCR0` must equal the known
