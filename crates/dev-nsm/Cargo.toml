@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 attest = { path = "../attest" }
 serde.workspace = true
+serde_json.workspace = true
 minicbor.workspace = true
 p384.workspace = true
 sha2.workspace = true

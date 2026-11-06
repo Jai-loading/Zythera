@@ -75,6 +75,7 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 2026-10-27 | On `x86_64-pc-windows-gnu` select `getrandom` `rdrand` CPU backend via `.cargo/config.toml` | Avoids `dlltool -> as` import-lib build on machines without MinGW binutils / MSVC |
 | 2026-11-02 | Verifier (`crates/attest`) enforces root pinning by fingerprint + DER, `CA=false` on leaf, `CA=true` + `keyCertSign` on issuers, exact-byte COSE `Sig_structure`, strict trailing-byte checks | Defeats rogue roots in `cabundle`, cross-signed certs, header ambiguity and parser differentials (23 tests passing) |
 | 2026-11-04 | Offline result bundles bind `(result_digest, job_id, session_id, nonce, scope, issued_at, expires_at)` under the quote's `public_key`; archive bundles verified at `issued_at_ms` | Prevents host from relabelling `AggregateOnly` runs as raw access; archived evidence stays verifiable after quote TTL ages out |
+| 2026-11-06 | Fixed deterministic `FixtureWorld` seeds + synthetic payroll dataset (`dataset.rs`, `vectors.rs`) | Reproducible CBOR/COSE fixtures for CI, CLI vector export, and browser samples |
 
 ---
 
