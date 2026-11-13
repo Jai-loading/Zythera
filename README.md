@@ -55,6 +55,7 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | [`docs/threat-model.md`](docs/threat-model.md) | Adversary regimes (R1/R2), trust roots, attack table A1–A15 | explaining what is trusted and why |
 | [`docs/patent-sketch.md`](docs/patent-sketch.md) | Draft method/system/CRM claims + non-legal disclaimer | discussing patent option (not legal advice) |
 | [`docs/novelty-notes.md`](docs/novelty-notes.md) | Preliminary novelty screen (queries, real sources, narrowed claim) | defending what is and is not novel |
+| [`docs/policy-spec.md`](docs/policy-spec.md) | Normative `policy-v1` score weights, gates G1–G5, 5-decision matrix | exact broker rules & thresholds |
 
 ---
 
@@ -76,6 +77,8 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 2026-11-02 | Verifier (`crates/attest`) enforces root pinning by fingerprint + DER, `CA=false` on leaf, `CA=true` + `keyCertSign` on issuers, exact-byte COSE `Sig_structure`, strict trailing-byte checks | Defeats rogue roots in `cabundle`, cross-signed certs, header ambiguity and parser differentials (23 tests passing) |
 | 2026-11-04 | Offline result bundles bind `(result_digest, job_id, session_id, nonce, scope, issued_at, expires_at)` under the quote's `public_key`; archive bundles verified at `issued_at_ms` | Prevents host from relabelling `AggregateOnly` runs as raw access; archived evidence stays verifiable after quote TTL ages out |
 | 2026-11-06 | Fixed deterministic `FixtureWorld` seeds + synthetic payroll dataset (`dataset.rs`, `vectors.rs`) | Reproducible CBOR/COSE fixtures for CI, CLI vector export, and browser samples |
+| 2026-11-13 | Normative `docs/policy-spec.md` (`policy-v1`): exact integer score penalties, G1–G5 hard gates, thresholds `85`/`55`, grace ticks `2` | Separate Ruffin-style transient false-positive soft degradations (hysteresis) from immediate revoke triggers (toxic combo, stale TCB, crypto failure) |
+| 2026-11-13 | Session scope monotonicity: mid-session can down-scope `FullRaw -> AggregateOnly` on risk rise, but never auto-upgrade back without fresh initial request | Prevents transient scan recovery from silently re-granting raw data access on a long-lived session |
 
 ---
 
