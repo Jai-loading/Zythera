@@ -1,0 +1,25 @@
+[package]
+name = "trust-broker"
+description = "C4: context-aware trust broker policy engine and attestation-gated KMS key envelope wrapping"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+attest = { path = "../attest" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+p384.workspace = true
+hkdf.workspace = true
+sha2.workspace = true
+aes-gcm.workspace = true
+rand_chacha.workspace = true
+rand_core.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[dev-dependencies]
+dev-nsm = { path = "../dev-nsm" }
