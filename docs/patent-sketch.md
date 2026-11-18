@@ -125,12 +125,15 @@ computing devices comprising a trust broker and a key management module, and com
   measurement `r_posture` in the posture attestation is checked for equality with `pcrs` at index 3
   (`PCR3`), such that rotating or substituting the parent host's IAM role invalidates previously
   issued posture attestations bound to a different role measurement.
-- **Claim 3 (dual-binding of scope in key derivation and ciphertext)** — The method of claim 1,
-  wherein the wrapping key is derived via HKDF-SHA384 using a context `info` string encoding at least
-  a domain-separation tag, the scope descriptor, the expiry timestamp, a session identifier, and the
-  single-use challenge `nonce`, and the key envelope plaintext additionally encodes the scope
-  descriptor and expiry timestamp so that modification of any scope or expiry label outside the
-  authenticated ciphertext causes authenticated decryption failure or produces a non-matching key.
+- **Claim 3 (public-context KDF binding + AEAD-protected scope/expiry inside ciphertext)** — The method
+  of claim 1, wherein the wrapping key is derived via HKDF-SHA384 using a salt comprising the single-use
+  challenge `nonce` and a context `info` string encoding a domain-separation tag, a session identifier,
+  and the recipient public key bytes; and the key envelope plaintext encodes the permitted scope
+  descriptor, issue timestamp and expiry timestamp encrypted under AES-256-GCM with a job identifier as
+  additional authenticated data, such that authenticated decryption (which verifies the authentication
+  tag prior to releasing plaintext) fails upon any modification of scope or expiry ciphertext, and the
+  enclave binds scope enforcement to the authenticated inner scope descriptor while ignoring unauthenticated
+  outer scope labels.
 - **Claim 4 (aggregate-only enforcement by pinned enclave code)** — The method of claim 3, wherein an
   enclave program whose `PCR0` measurement is pinned executes, upon unsealing an envelope with scope
   `AggregateOnly`, only deterministic aggregate transformations over decrypted records and suppresses
