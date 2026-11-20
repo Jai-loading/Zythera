@@ -9,6 +9,7 @@
 //! Depends only on `attest` (cryptographic verification). Simulator NSM, posture emitter, and
 //! enclave runtime live in `dev-nsm` which depends on `trust-broker` (acyclic layers).
 
+pub mod broker;
 pub mod kms;
 pub mod policy;
 pub mod types;

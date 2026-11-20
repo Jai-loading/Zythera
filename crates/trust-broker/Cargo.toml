@@ -21,5 +21,3 @@ zeroize.workspace = true
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
 
-[dev-dependencies]
-dev-nsm = { path = "../dev-nsm" }

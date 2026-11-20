@@ -79,6 +79,7 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 2026-11-06 | Fixed deterministic `FixtureWorld` seeds + synthetic payroll dataset (`dataset.rs`, `vectors.rs`) | Reproducible CBOR/COSE fixtures for CI, CLI vector export, and browser samples |
 | 2026-11-13 | Normative `docs/policy-spec.md` (`policy-v1`): exact integer score penalties, G1–G5 hard gates, thresholds `85`/`55`, grace ticks `2` | Separate Ruffin-style transient false-positive soft degradations (hysteresis) from immediate revoke triggers (toxic combo, stale TCB, crypto failure) |
 | 2026-11-13 | Session scope monotonicity: mid-session can down-scope `FullRaw -> AggregateOnly` on risk rise, but never auto-upgrade back without fresh initial request | Prevents transient scan recovery from silently re-granting raw data access on a long-lived session |
+| 2026-11-20 | Stateful `TrustBroker`: broker-issued nonces burned atomically before appraisal; active sessions renew/down-scope/revoke; quote-only fallback keeps quote hard gates in R2 | Replaying a cryptographically valid quote is rejected by ledger (`quote_report.ok == true` but decision `refuse`); dependency graph stays `attest` <- `trust-broker` <- `dev-nsm` |
 
 ---
 
@@ -93,7 +94,7 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | 5 | **Write project proposal / scope doc** | ✅ done | — | `docs/proposal.md` + `docs/threat-model.md` |
 | 6 | Draft patent-claim sketch (method claims) | ✅ done | — | `docs/patent-sketch.md` (12 draft claims; non-legal sketch) |
 | 7 | Scaffold verifier (Rust) + Nitro doc parser | ✅ done | — | `crates/attest`: X.509 chain, COSE ES384, PCR/nonce/TCB checks, posture verify, offline bundle verify |
-| 8 | Implement trust broker + posture signal | ⬜ | — | Core contribution |
+| 8 | Implement trust broker + posture signal | ✅ done | — | `crates/trust-broker` + `dev-nsm` emitter: 5 decisions, 41 tests green |
 | 9 | Negative-test suite (fail-closed) | ⬜ | — | Replay / wrong measurement / stale TCB / toxic combo / splicing |
 | 10 | Evaluation: latency + detection benchmarks | ⬜ | — | Comparison vs naive gate |
 | 11 | Novelty / patent search confirmation | 🟡 preliminary done | — | `docs/novelty-notes.md`; full patent-DB search still open |

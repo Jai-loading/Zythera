@@ -278,6 +278,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "trust-broker",
  "x509-cert",
 ]
 
@@ -939,7 +940,6 @@ version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "attest",
- "dev-nsm",
  "getrandom",
  "hkdf",
  "p384",

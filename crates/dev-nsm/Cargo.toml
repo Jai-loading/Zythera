@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 attest = { path = "../attest" }
+trust-broker = { path = "../trust-broker" }
 serde.workspace = true
 serde_json.workspace = true
 minicbor.workspace = true

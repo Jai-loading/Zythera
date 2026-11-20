@@ -65,6 +65,7 @@ struct InnerKeyEnvelope {
     expires_at_ms: u64,
     session_id: String,
     job_id: String,
+    key_revision: u64,
 }
 
 /// In-memory key material held inside the enclave boundary. Zeroized on drop; never serialized.
@@ -75,6 +76,7 @@ pub struct UnsealedKeyEnvelope {
     pub expires_at_ms: u64,
     pub session_id: String,
     pub job_id: String,
+    pub key_revision: u64,
 }
 
 impl Drop for UnsealedKeyEnvelope {
@@ -93,6 +95,7 @@ impl std::fmt::Debug for UnsealedKeyEnvelope {
             .field("expires_at_ms", &self.expires_at_ms)
             .field("session_id", &self.session_id)
             .field("job_id", &self.job_id)
+            .field("key_revision", &self.key_revision)
             .finish()
     }
 }
@@ -137,6 +140,7 @@ pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
     expires_at_ms: u64,
     session_id: &str,
     job_id: &str,
+    key_revision: u64,
 ) -> Result<WrappedKeyEnvelope, KmsError> {
     let recipient_pk = PublicKey::from_sec1_bytes(recipient_public_key_sec1)
         .map_err(|_| KmsError::InvalidPublicKey)?;
@@ -159,6 +163,7 @@ pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
         expires_at_ms,
         session_id: session_id.to_string(),
         job_id: job_id.to_string(),
+        key_revision,
     };
     let plaintext =
         serde_json::to_vec(&inner).map_err(|e| KmsError::InvalidPlaintext(e.to_string()))?;
@@ -258,6 +263,7 @@ pub fn unseal_key_envelope(
         expires_at_ms: inner.expires_at_ms,
         session_id: inner.session_id,
         job_id: inner.job_id,
+        key_revision: inner.key_revision,
     })
 }
 
@@ -292,6 +298,7 @@ mod tests {
                 now + 60_000,
                 "sess-1",
                 "job-1",
+                1,
             )
             .unwrap();
             // Serialized wire format never leaks plaintext DEK
@@ -336,6 +343,7 @@ mod tests {
             61_000,
             "s",
             "job-A",
+            1,
         )
         .unwrap();
 
@@ -359,6 +367,7 @@ mod tests {
             61_000,
             "s",
             "job-A",
+            1,
         )
         .unwrap();
         assert!(matches!(
