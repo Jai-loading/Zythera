@@ -104,7 +104,7 @@ When G1–G5 pass (note G3 stale TCB handled above):
 | Condition | `NewRequest` | `ActiveSession` |
 |---|---|---|
 | `toxic_combination == true` | `defer` (`AggregateOnly` never issued) | `revoke` immediately |
-| `score >= 85` (fresh posture) | `release` → `FullRaw` envelope, TTL `full_ttl_ms` = `180_000` (3 min), `reattest_after_ms` = `60_000` | if already `FullRaw`: `release` renew envelope; if currently `AggregateOnly` and environment clean: stays `release-scoped` or upgrades? **Policy: do NOT auto-upgrade scope mid-session** (conservative monotonic session privilege: an upgraded privilege requires a fresh `NewRequest`). If current scope is `AggregateOnly` and `score >= 85`: `release-scoped` renewed at short TTL |
+| `score >= 85` (fresh posture) | `release` → `FullRaw` envelope, TTL `full_ttl_ms` = `180_000` (3 min), `reattest_after_ms` = `60_000` | if currently `FullRaw`: `release` renews `FullRaw` envelope; if currently `AggregateOnly`: renews `release-scoped` at short TTL (**no mid-session upgrade** — conservative monotonic privilege) |
 | `55 <= score < 85` | `release-scoped` → `AggregateOnly` envelope, TTL `scoped_ttl_ms` = `60_000` (1 min), `reattest_after_ms` = `15_000` (15 s) | if currently `FullRaw`: **down-scope** → `release-scoped` (`AggregateOnly`) envelope (`down_scoped_from_full = true`); if currently `AggregateOnly`: renew `release-scoped` short TTL. Reset `consecutive_soft_failures = 0` |
 | `score < 55` (without toxic combo) **or** `posture.stale_posture == true` | `defer` (zero key release; stale posture also yields `defer`) | soft failure: increment `consecutive_soft_failures`. If `consecutive_soft_failures < revoke_grace_ticks` → `defer` (probation, no key renewal, `grace_ticks_remaining` reported). Else → `revoke` and remove session |
 
@@ -131,18 +131,23 @@ On `release` or `release-scoped`:
 
 1. `dek` = 32-byte data key for the dataset vault (in simulator: KMS dataset DEK, encrypted at rest in vault).
 2. Fresh KMS ephemeral P-384 keypair `(kms_eph_sk, kms_eph_pk)` generated per wrap.
-3. `shared = ECDH(kms_eph_sk, quote.public_key)` (48-byte P-384 shared x-coordinate). Enclave computes the
-   mirror `ECDH(enclave_eph_sk, kms_eph_pk)`. `public_key` comes from the **verified quote payload**, so a
+3. `shared = ECDH(kms_eph_sk, quote.public_key)` (48-byte P-384 shared x-coordinate). Enclave computes
+   the mirror `ECDH(enclave_eph_sk, kms_eph_pk)`. `public_key` comes from the **verified quote payload**, so a
    host substituting its own public key invalidates the COSE signature (attack A14).
-4. `wrap_key = HKDF-SHA384(ikm=shared, salt=nonce, info=wrap_info)` truncated to 32 bytes where
-   `wrap_info = "private-compute/key-wrap/v1\0" || lp(session_id) || lp(scope) || u64le(issued_at_ms) || u64le(expires_at_ms) || lp(job_id)`
-   and `lp(x) = u32le(len(x)) || x`.
+4. `wrap_key = HKDF-SHA384(ikm=shared, salt=nonce, info=wrap_info)` (32 bytes) where `wrap_info` binds ONLY
+   values both sides know **before** decryption:
+   `wrap_info = "private-compute/key-wrap/v1\0" || lp(session_id) || enclave_public_key_sec1`
+   (`lp(x) = u32le(len(x)) || x`). *(Spec clarification 2026-11-18: scope/expiry cannot sit inside KDF info
+   because recipient must derive `wrap_key` prior to decrypting; scope integrity comes from AEAD tag below.)*
 5. `envelope_plaintext = JSON { "dek_hex", "scope", "issued_at_ms", "expires_at_ms", "session_id", "job_id" }`.
-6. `ciphertext = AES-256-GCM(wrap_key, nonce12).encrypt(envelope_plaintext)` (includes 16-byte GCM tag).
+6. `ciphertext = AES-256-GCM(wrap_key, nonce12).encrypt(Payload { msg: envelope_plaintext, aad: aad(job_id) })`
+   with `aad(job_id) = "private-compute/key-wrap-aad/v1\0" || lp(job_id)` and 12-byte random nonce from broker RNG.
+   GCM tag verification runs **before** plaintext is returned: altering scope/expiry inside ciphertext or
+   passing wrong `job_id` AAD yields `DecryptionFailed`.
 7. Envelope wire format `WrappedKeyEnvelope { eph_public_key_hex, nonce_hex, ciphertext_hex, scope_label_untrusted }`.
    `scope_label_untrusted` is for human display only; enclave only honors **inner** `scope` recovered from
-   authenticated decryption. Because `scope` and `expires_at_ms` also sit inside `wrap_info`, altering outer
-   labels can never produce a key that decrypts to a different scope.
+   authenticated decryption. Enclave additionally verifies inner `session_id` and `job_id` equal expected values
+   and rejects unseal when `now_ms >= expires_at_ms`.
 
 ### Enclave compute rules after unseal
 
