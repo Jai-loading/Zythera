@@ -8,6 +8,9 @@ license.workspace = true
 [dependencies]
 attest = { path = "../attest" }
 trust-broker = { path = "../trust-broker" }
+aes-gcm.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 minicbor.workspace = true

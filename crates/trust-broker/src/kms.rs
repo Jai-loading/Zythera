@@ -1,15 +1,16 @@
 //! Attestation-gated key-envelope wrapping and unsealing (C4 KMS primitive).
 //!
-//! Construction (HPKE-style two-phase composition, no plaintext-in-KDF circularity):
-//! 1. `shared = ECDH-P384(eph_sk_sender, recipient_pub)` (48-byte x-coordinate).
+//! Two-phase HPKE-style composition:
+//! 1. `shared = ECDH-P384(eph_sk_sender, recipient_pub)` (48-byte P-384 x-coordinate).
 //! 2. `wrap_key = HKDF-SHA384(ikm=shared, salt=nonce_challenge, info=wrap_info)` where
-//!    `wrap_info` binds ONLY public values both parties know before decryption:
+//!    `wrap_info` binds ONLY public values known to both parties before decryption:
 //!    domain tag + length-prefixed `session_id` + recipient `public_key` SEC1 bytes.
-//! 3. `scope`, `issued_at_ms`, `expires_at_ms`, `dek` and `session_id`/`job_id` live inside the
-//!    AES-256-GCM **authenticated ciphertext**; `job_id` is also bound as AEAD AAD.
-//!    GCM tag verification happens BEFORE any plaintext is returned — tampering with scope
-//!    or expiry produces `DecryptionFailed`, never a modified scope. (An outer display-only
-//!    label `scope_label_untrusted` exists for UI rendering and is never trusted by the enclave.)
+//! 3. `dek`, `scope`, `issued_at_ms`, `expires_at_ms`, `session_id`, `job_id`, `key_revision`,
+//!    `trust_mode` and `posture_used` all live inside the **AES-256-GCM authenticated ciphertext**,
+//!    with `job_id` additionally bound as AEAD AAD. GCM tag verification runs before plaintext
+//!    is released — so every field the enclave later signs into result bundles is KMS-authenticated,
+//!    never taken from untrusted outer response labels. `scope_label_untrusted` on the wire is
+//!    strictly a display hint.
 
 use crate::types::Scope;
 use aes_gcm::{
@@ -53,8 +54,22 @@ pub struct WrappedKeyEnvelope {
     pub eph_public_key_hex: String,
     pub nonce_hex: String,
     pub ciphertext_hex: String,
-    /// Display-only label for UI rendering. Authenticated inner scope inside ciphertext governs.
+    /// Display-only label for UI rendering. Authenticated inner scope governs.
     pub scope_label_untrusted: String,
+}
+
+pub struct WrapRequest<'a> {
+    pub dek: &'a [u8; 32],
+    pub recipient_public_key_sec1: &'a [u8],
+    pub challenge_nonce: &'a [u8],
+    pub scope: Scope,
+    pub issued_at_ms: u64,
+    pub expires_at_ms: u64,
+    pub session_id: &'a str,
+    pub job_id: &'a str,
+    pub key_revision: u64,
+    pub trust_mode: &'a str,
+    pub posture_used: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,6 +81,8 @@ struct InnerKeyEnvelope {
     session_id: String,
     job_id: String,
     key_revision: u64,
+    trust_mode: String,
+    posture_used: bool,
 }
 
 /// In-memory key material held inside the enclave boundary. Zeroized on drop; never serialized.
@@ -77,6 +94,8 @@ pub struct UnsealedKeyEnvelope {
     pub session_id: String,
     pub job_id: String,
     pub key_revision: u64,
+    pub trust_mode: String,
+    pub posture_used: bool,
 }
 
 impl Drop for UnsealedKeyEnvelope {
@@ -87,7 +106,6 @@ impl Drop for UnsealedKeyEnvelope {
 
 impl std::fmt::Debug for UnsealedKeyEnvelope {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Never print raw DEK in Debug output
         f.debug_struct("UnsealedKeyEnvelope")
             .field("dek", &"<redacted 32-byte DEK>")
             .field("scope", &self.scope)
@@ -96,6 +114,8 @@ impl std::fmt::Debug for UnsealedKeyEnvelope {
             .field("session_id", &self.session_id)
             .field("job_id", &self.job_id)
             .field("key_revision", &self.key_revision)
+            .field("trust_mode", &self.trust_mode)
+            .field("posture_used", &self.posture_used)
             .finish()
     }
 }
@@ -115,7 +135,6 @@ fn derive_wrap_key(
     info.extend_from_slice(b"private-compute/key-wrap/v1\0");
     lp(&mut info, session_id.as_bytes());
     lp(&mut info, enclave_pubkey_sec1);
-
     let hk = Hkdf::<sha2::Sha384>::new(Some(challenge_nonce), shared_x);
     let mut key_bytes = [0u8; 32];
     hk.expand(&info, &mut key_bytes)
@@ -129,20 +148,11 @@ fn aad_bytes(job_id: &str) -> Vec<u8> {
     aad
 }
 
-#[allow(clippy::too_many_arguments)]
 pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
-    dek: &[u8; 32],
-    recipient_public_key_sec1: &[u8],
-    challenge_nonce: &[u8],
     rng: &mut R,
-    scope: Scope,
-    issued_at_ms: u64,
-    expires_at_ms: u64,
-    session_id: &str,
-    job_id: &str,
-    key_revision: u64,
+    req: &WrapRequest<'_>,
 ) -> Result<WrappedKeyEnvelope, KmsError> {
-    let recipient_pk = PublicKey::from_sec1_bytes(recipient_public_key_sec1)
+    let recipient_pk = PublicKey::from_sec1_bytes(req.recipient_public_key_sec1)
         .map_err(|_| KmsError::InvalidPublicKey)?;
     let kms_eph_sk = SecretKey::generate_from_rng(rng);
     let kms_eph_pub = kms_eph_sk.public_key().to_sec1_bytes().to_vec();
@@ -150,20 +160,22 @@ pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
     let shared = kms_eph_sk.diffie_hellman(&recipient_pk);
     let mut wrap_key_bytes = derive_wrap_key(
         shared.raw_secret_bytes(),
-        challenge_nonce,
-        session_id,
-        recipient_public_key_sec1,
+        req.challenge_nonce,
+        req.session_id,
+        req.recipient_public_key_sec1,
     )?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&wrap_key_bytes));
 
     let inner = InnerKeyEnvelope {
-        dek_hex: hex_encode(dek),
-        scope: scope.as_str().to_string(),
-        issued_at_ms,
-        expires_at_ms,
-        session_id: session_id.to_string(),
-        job_id: job_id.to_string(),
-        key_revision,
+        dek_hex: hex_encode(req.dek),
+        scope: req.scope.as_str().to_string(),
+        issued_at_ms: req.issued_at_ms,
+        expires_at_ms: req.expires_at_ms,
+        session_id: req.session_id.to_string(),
+        job_id: req.job_id.to_string(),
+        key_revision: req.key_revision,
+        trust_mode: req.trust_mode.to_string(),
+        posture_used: req.posture_used,
     };
     let plaintext =
         serde_json::to_vec(&inner).map_err(|e| KmsError::InvalidPlaintext(e.to_string()))?;
@@ -175,7 +187,7 @@ pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
             Nonce::from_slice(&nonce12),
             Payload {
                 msg: &plaintext,
-                aad: &aad_bytes(job_id),
+                aad: &aad_bytes(req.job_id),
             },
         )
         .map_err(|_| KmsError::DecryptionFailed)?;
@@ -189,7 +201,7 @@ pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
         eph_public_key_hex: hex_encode(kms_eph_pub),
         nonce_hex: hex_encode(nonce12),
         ciphertext_hex: hex_encode(ct),
-        scope_label_untrusted: scope.as_str().to_string(),
+        scope_label_untrusted: req.scope.as_str().to_string(),
     })
 }
 
@@ -239,7 +251,7 @@ pub fn unseal_key_envelope(
     }
     let scope =
         Scope::parse(&inner.scope).ok_or_else(|| KmsError::UnknownScope(inner.scope.clone()))?;
-    let dek_vec = hex_decode(&inner.dek_hex).map_err(|e| KmsError::InvalidPlaintext(e))?;
+    let dek_vec = hex_decode(&inner.dek_hex).map_err(KmsError::InvalidPlaintext)?;
     if dek_vec.len() != 32 {
         return Err(KmsError::InvalidPlaintext(
             "DEK must be 32 bytes".to_string(),
@@ -264,6 +276,8 @@ pub fn unseal_key_envelope(
         session_id: inner.session_id,
         job_id: inner.job_id,
         key_revision: inner.key_revision,
+        trust_mode: inner.trust_mode,
+        posture_used: inner.posture_used,
     })
 }
 
@@ -288,20 +302,20 @@ mod tests {
         let now = 1_000_000u64;
 
         for scope in [Scope::FullRaw, Scope::AggregateOnly] {
-            let mut env = wrap_key_envelope(
-                &dek,
-                &enc_sk.public_key().to_sec1_bytes(),
-                nonce,
-                &mut rng,
+            let req = WrapRequest {
+                dek: &dek,
+                recipient_public_key_sec1: &enc_sk.public_key().to_sec1_bytes(),
+                challenge_nonce: nonce,
                 scope,
-                now,
-                now + 60_000,
-                "sess-1",
-                "job-1",
-                1,
-            )
-            .unwrap();
-            // Serialized wire format never leaks plaintext DEK
+                issued_at_ms: now,
+                expires_at_ms: now + 60_000,
+                session_id: "sess-1",
+                job_id: "job-1",
+                key_revision: 1,
+                trust_mode: "context-aware",
+                posture_used: true,
+            };
+            let mut env = wrap_key_envelope(&mut rng, &req).unwrap();
             let js = serde_json::to_string(&env).unwrap();
             assert!(!js.contains(&hex_encode(dek)));
 
@@ -309,8 +323,8 @@ mod tests {
                 unseal_key_envelope(&enc_sk, &env, nonce, now + 100, "sess-1", "job-1").unwrap();
             assert_eq!(u.dek, dek);
             assert_eq!(u.scope, scope);
+            assert_eq!(u.trust_mode, "context-aware");
 
-            // Outer label tamper is ignored by enclave
             env.scope_label_untrusted = if scope == Scope::FullRaw {
                 "AggregateOnly".into()
             } else {
@@ -320,7 +334,6 @@ mod tests {
                 unseal_key_envelope(&enc_sk, &env, nonce, now + 100, "sess-1", "job-1").unwrap();
             assert_eq!(u2.scope, scope);
 
-            // Attacker with different private key cannot unwrap
             assert!(
                 unseal_key_envelope(&atk_sk, &env, nonce, now + 100, "sess-1", "job-1").is_err()
             );
@@ -333,21 +346,20 @@ mod tests {
         let mut rng = ChaCha20Rng::from_seed([56u8; 32]);
         let dek = [0x11u8; 32];
         let nonce = b"challenge-nonce-kms2";
-        let mut env = wrap_key_envelope(
-            &dek,
-            &enc_sk.public_key().to_sec1_bytes(),
-            nonce,
-            &mut rng,
-            Scope::AggregateOnly,
-            1000,
-            61_000,
-            "s",
-            "job-A",
-            1,
-        )
-        .unwrap();
-
-        // Flip ciphertext byte
+        let mut req = WrapRequest {
+            dek: &dek,
+            recipient_public_key_sec1: &enc_sk.public_key().to_sec1_bytes(),
+            challenge_nonce: nonce,
+            scope: Scope::AggregateOnly,
+            issued_at_ms: 1000,
+            expires_at_ms: 61_000,
+            session_id: "s",
+            job_id: "job-A",
+            key_revision: 1,
+            trust_mode: "context-aware",
+            posture_used: true,
+        };
+        let mut env = wrap_key_envelope(&mut rng, &req).unwrap();
         let mut raw_ct = hex_decode(&env.ciphertext_hex).unwrap();
         raw_ct[0] ^= 1;
         env.ciphertext_hex = hex_encode(raw_ct);
@@ -356,26 +368,12 @@ mod tests {
             Err(KmsError::DecryptionFailed)
         ));
 
-        // Wrong AAD (job_id mismatch) -> decryption fails
-        let env_clean = wrap_key_envelope(
-            &dek,
-            &enc_sk.public_key().to_sec1_bytes(),
-            nonce,
-            &mut rng,
-            Scope::FullRaw,
-            1000,
-            61_000,
-            "s",
-            "job-A",
-            1,
-        )
-        .unwrap();
+        req.scope = Scope::FullRaw;
+        let env_clean = wrap_key_envelope(&mut rng, &req).unwrap();
         assert!(matches!(
             unseal_key_envelope(&enc_sk, &env_clean, nonce, 2000, "s", "job-B"),
             Err(KmsError::DecryptionFailed)
         ));
-
-        // Expired at unseal time
         assert!(matches!(
             unseal_key_envelope(&enc_sk, &env_clean, nonce, 61_000, "s", "job-A"),
             Err(KmsError::KeyExpired { .. })

@@ -1,7 +1,7 @@
 //! Stateful trust broker: single-use challenge ledger, active session management,
 //! continuous re-attestation, key down-scoping, revocation, and audit log.
 
-use crate::kms::{wrap_key_envelope, WrappedKeyEnvelope};
+use crate::kms::{wrap_key_envelope, WrapRequest, WrappedKeyEnvelope};
 use crate::policy::evaluate_policy;
 use crate::types::{
     Decision, PolicyConfig, PolicyDecision, PolicyInput, Scope, ScoreBreakdown, ThreatModelMode,
@@ -397,16 +397,20 @@ impl TrustBroker {
                     let sid = self.next_session_id();
                     let exp = now_ms + pd.ttl_ms;
                     if let Ok(wk) = wrap_key_envelope(
-                        &self.dataset_dek,
-                        &recipient_pk,
-                        &nonce_bytes,
                         &mut self.rng,
-                        scope,
-                        now_ms,
-                        exp,
-                        &sid,
-                        &job_id,
-                        1,
+                        &WrapRequest {
+                            dek: &self.dataset_dek,
+                            recipient_public_key_sec1: &recipient_pk,
+                            challenge_nonce: &nonce_bytes,
+                            scope,
+                            issued_at_ms: now_ms,
+                            expires_at_ms: exp,
+                            session_id: &sid,
+                            job_id: &job_id,
+                            key_revision: 1,
+                            trust_mode: &pd.trust_mode,
+                            posture_used: pd.posture_used,
+                        },
                     ) {
                         wrapped_key = Some(wk);
                         expires_at_ms = Some(exp);
@@ -562,16 +566,20 @@ impl TrustBroker {
                         let exp = now_ms + pd.ttl_ms;
                         let rev = sess.key_revision + 1;
                         if let Ok(wk) = wrap_key_envelope(
-                            &self.dataset_dek,
-                            &recipient_pk,
-                            &nonce_bytes,
                             &mut self.rng,
-                            scope,
-                            now_ms,
-                            exp,
-                            session_id,
-                            &sess.job_id,
-                            rev,
+                            &WrapRequest {
+                                dek: &self.dataset_dek,
+                                recipient_public_key_sec1: &recipient_pk,
+                                challenge_nonce: &nonce_bytes,
+                                scope,
+                                issued_at_ms: now_ms,
+                                expires_at_ms: exp,
+                                session_id,
+                                job_id: &sess.job_id,
+                                key_revision: rev,
+                                trust_mode: &pd.trust_mode,
+                                posture_used: pd.posture_used,
+                            },
                         ) {
                             wrapped_key = Some(wk);
                             out_expires = Some(exp);
