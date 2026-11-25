@@ -567,6 +567,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pc-cli"
+version = "0.1.0"
+dependencies = [
+ "attest",
+ "dev-nsm",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "trust-broker",
+ "zeroize",
+]
+
+[[package]]
 name = "pem-rfc7468"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

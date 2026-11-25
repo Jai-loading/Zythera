@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "trust_anchor_note": "Simulated prototype NSM and Posture roots (real X.509/ES384/COSE crypto, NOT AWS hardware roots). Root trust is pinned by fingerprint in policies/quote-policy.json.",
+  "policy_file": "policies/quote-policy.json",
+  "posture_policy_file": "policies/posture-policy.json",
+  "reference_now_ms": 1793361600000,
+  "entries": [
+    {
+      "file": "bundles/valid-full-raw.bundle.json",
+      "label": "Clean context — FullRaw release",
+      "description": "Full key-release flow on clean posture: decrypts and signs individual payroll records. Should PASS offline verification.",
+      "expected_valid": true,
+      "category": "positive"
+    },
+    {
+      "file": "bundles/valid-aggregate-scoped.bundle.json",
+      "label": "Elevated exposure — AggregateOnly scoped release",
+      "description": "Public IP posture triggered release-scoped: enclave computed aggregates only (rows = null). Scope and result signed. Should PASS.",
+      "expected_valid": true,
+      "category": "positive"
+    },
+    {
+      "file": "bundles/valid-quote-only-fallback.bundle.json",
+      "label": "Malicious provider — quote-only fallback release",
+      "description": "R2 threat model ignored toxic posture and released quote-only (trust_mode='quote-only-fallback', posture_used=false). Signature/scope consistent — PASS, but trust mode badge flags weaker assurance.",
+      "expected_valid": true,
+      "category": "positive"
+    },
+    {
+      "file": "bundles/invalid-tampered-scope.bundle.json",
+      "label": "Attack: relabel AggregateOnly run as FullRaw",
+      "description": "Host changed bundle scope='FullRaw' and decision='release' after signing to make a scoped aggregate run look like full access. Result signature / consistency checks MUST reject it.",
+      "expected_valid": false,
+      "category": "negative"
+    },
+    {
+      "file": "bundles/invalid-tampered-result-display.bundle.json",
+      "label": "Attack: edit displayed salary figures",
+      "description": "Host edited result_json display fields (salary inflated to 99,999,999) without updating signed result bytes. Display-consistency check MUST fail.",
+      "expected_valid": false,
+      "category": "negative"
+    },
+    {
+      "file": "bundles/invalid-wrong-pcr0-pin.bundle.json",
+      "label": "Attack: unapproved binary (PCR0 mismatch)",
+      "description": "Quote genuinely signed by NSM key, result signed by enclave key — but PCR0 is a modified image. PCR0 pin check MUST reject it.",
+      "expected_valid": false,
+      "category": "negative"
+    },
+    {
+      "file": "bundles/invalid-stale-tcb-kernel.bundle.json",
+      "label": "Stale TCB: deprecated kernel measurement",
+      "description": "Quote signature and PCR0 are valid, but PCR1 kernel is in known-deprecated set. TCB policy MUST reject stale TCB.",
+      "expected_valid": false,
+      "category": "negative"
+    },
+    {
+      "file": "bundles/invalid-rogue-root-quote.bundle.json",
+      "label": "Attack: rogue PKI root in cabundle",
+      "description": "Chain verifies under attacker's own Root CA (supplied in cabundle) and COSE signature is valid — but root fingerprint is NOT the pinned root. Chain check MUST fail.",
+      "expected_valid": false,
+      "category": "negative"
+    }
+  ]
+}
