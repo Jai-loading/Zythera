@@ -338,7 +338,7 @@ fn active_session_downscope_grace_hysteresis_stale_tcb_and_toxic_revoke() {
         .request_with_posture(&r.clean_claims(NOW + 5_000), NOW + 5_100)
         .session_id
         .unwrap();
-    let stale_pcrs = default_stale_kernel_pcrs();
+    // stale TCB case below constructs its override directly
     let sr = r.reattest_with(
         &sid3,
         &r.clean_claims(NOW + 5_200),

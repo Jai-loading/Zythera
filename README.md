@@ -59,6 +59,46 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 
 ---
 
+## 3b. Run the prototype today (no AWS account needed)
+
+All core verification, broker policy and enclave scope logic are implemented in **pure Rust** and tested locally.
+Quotes use a **local simulated Root CA** with real COSE/X.509/ES384 crypto — never claimed to be AWS-signed.
+
+```bash
+# 1. Run the full test suite (attest, trust-broker, dev-nsm, pc-cli; 50 tests)
+cargo test --workspace
+
+# 2. Verify exported attestation bundles offline (third-party verifier, exit 0 = VALID, exit 1 = INVALID)
+cargo run -p pc-cli -- verify-bundle \
+  --bundle fixtures/bundles/valid-aggregate-scoped.bundle.json \
+  --policy fixtures/policies/quote-policy.json
+
+cargo run -p pc-cli -- verify-bundle \
+  --bundle fixtures/bundles/invalid-tampered-scope.bundle.json \
+  --policy fixtures/policies/quote-policy.json
+
+# 3. Run end-to-end scenarios through the real broker + enclave
+cargo run -p pc-cli -- scenario --name clean
+cargo run -p pc-cli -- scenario --name downscope-session
+cargo run -p pc-cli -- scenario --name replay
+cargo run -p pc-cli -- scenario --name splice-posture
+cargo run -p pc-cli -- scenario --name quote-only-fallback
+
+# 4. Regenerate the deterministic fixture corpus in fixtures/
+cargo run -p pc-cli -- fixtures --out fixtures
+```
+
+### Crate map (IETF RATS roles + original C1–C5 mapping)
+
+| Crate | Original component | RATS role | Responsibility |
+|---|---|---|---|
+| `crates/attest` | C2 + C3 | Verifier (evidence appraisal) | Nitro CBOR payload & COSE_Sign1 ES384 verify, X.509 chain to pinned root, PCR/nonce/TCB checks, posture token verify, offline `AttestationBundle` verify |
+| `crates/trust-broker` | C4 | Policy engine + relying-party key broker | `policy-v1` composite scoring & 5 decisions, single-use nonce ledger, continuous sessions (down-scope / grace-tick hysteresis / revoke), ECDH+HKDF+AES-GCM key envelope wrapping |
+| `crates/dev-nsm` | C1 (simulated) + posture emitter | Simulator Attester & posture source | Local NSM Root CA & independent Posture Root CA PKIs, NSM quote issuance, signed posture emitter, simulated enclave runtime (`EnclaveInstance`) enforcing scope, key revisions & local TTL |
+| `crates/cli` | C5 | Relying-party CLI | `pc-cli` offline bundle verifier, scenario runner, deterministic fixture generator (`fixtures/`) |
+
+---
+
 ## 4. Decisions log
 
 | Date | Decision | Rationale |
@@ -144,6 +184,14 @@ posture *all* fail closed, plus latency benchmarks and a comparison against a na
 
 ## 8. Next step (recommended)
 
-Proposal, threat model, patent sketch and preliminary novelty screen are complete. Next: Milestone M2 —
-pure-Rust workspace with `attest` (verifier) and `dev-nsm` (simulator PKI + posture emitter + enclave
-runtime). No paid AWS hardware needed.
+M1–M4 code milestones are complete (proposal, verifier, trust broker, scoped KMS envelopes, simulated enclave
+runtime, CLI, deterministic `fixtures/`, 50 passing tests including replay/PCR/TCB/splicing/scope negatives).
+
+Remaining milestones:
+1. **M5 — Evaluation (Dec 2–4):** latency percentiles per component and end-to-end key release, plus a
+   labeled detection/error-rate comparison of a naive quote-only gate vs Thread-A broker (`eval/benchmarks.json`
+   and `docs/evaluation-results.md`).
+2. **M6 — Operator console / Trust Lab showcase (Dec 7–10):** compile Rust verifier + broker + simulator to
+   WebAssembly (`wasm-bindgen`) and ship an interactive browser app (live attack lab, scoped compute demo,
+   offline bundle verifier in browser, security-graph view, benchmarks) deployable as static files to
+   Vercel or Netlify.

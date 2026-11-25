@@ -43,6 +43,7 @@ pub struct AttestationBundle {
     pub nonce_hex: String,
     pub quote_cose_hex: String,
     pub issued_at_ms: u64,
+    pub key_released_at_ms: u64,
     pub expires_at_ms: u64,
     pub posture_used: bool,
     pub posture_summary: Option<String>,
@@ -60,6 +61,7 @@ pub fn result_preimage(
     nonce: &[u8],
     scope: &str,
     issued_at_ms: u64,
+    key_released_at_ms: u64,
     expires_at_ms: u64,
     result_digest: &[u8; 48],
 ) -> Vec<u8> {
@@ -75,6 +77,7 @@ pub fn result_preimage(
         out.extend_from_slice(part);
     }
     out.extend_from_slice(&issued_at_ms.to_le_bytes());
+    out.extend_from_slice(&key_released_at_ms.to_le_bytes());
     out.extend_from_slice(&expires_at_ms.to_le_bytes());
     out.extend_from_slice(result_digest);
     out
@@ -91,6 +94,7 @@ pub fn sign_result_bundle(
     job_id: &str,
     session_id: &str,
     issued_at_ms: u64,
+    key_released_at_ms: u64,
     expires_at_ms: u64,
     posture_used: bool,
     posture_summary: Option<String>,
@@ -105,6 +109,7 @@ pub fn sign_result_bundle(
         nonce,
         scope,
         issued_at_ms,
+        key_released_at_ms,
         expires_at_ms,
         &digest,
     );
@@ -120,6 +125,7 @@ pub fn sign_result_bundle(
         nonce_hex: hex_encode(nonce),
         quote_cose_hex: hex_encode(quote_cose),
         issued_at_ms,
+        key_released_at_ms,
         expires_at_ms,
         posture_used,
         posture_summary,
@@ -263,7 +269,7 @@ fn verify_bundle_inner(
         }
     };
 
-    let ref_time_for_quote = verify_at_now_ms.unwrap_or(bundle.issued_at_ms);
+    let ref_time_for_quote = verify_at_now_ms.unwrap_or(bundle.key_released_at_ms);
     let qr = verify_quote(&quote_bytes, &nonce, policy, ref_time_for_quote);
     let quote_checks = qr.checks.clone();
     let mut all_checks = tagged_quote_checks(&quote_checks);
@@ -322,35 +328,40 @@ fn verify_bundle_inner(
         ),
     });
 
-    // 2. Temporal causality (quote predates compute) and key envelope TTL bound
+    // 2. Temporal causality (quote at key release <= compute time, within key TTL window) and key TTL bound
     let quote_ts = qr
         .decoded
         .as_ref()
         .map(|d| d.timestamp_ms)
-        .unwrap_or(bundle.issued_at_ms);
-    let order_ok = quote_ts <= bundle.issued_at_ms.saturating_add(policy.max_clock_skew_ms)
-        && bundle.issued_at_ms.saturating_sub(quote_ts) <= policy.max_quote_age_ms;
+        .unwrap_or(bundle.key_released_at_ms);
+    let order_ok = quote_ts
+        <= bundle
+            .key_released_at_ms
+            .saturating_add(policy.max_clock_skew_ms)
+        && bundle.key_released_at_ms.saturating_sub(quote_ts) <= policy.max_quote_age_ms
+        && bundle.key_released_at_ms <= bundle.issued_at_ms
+        && bundle.issued_at_ms < bundle.expires_at_ms;
     checks.push(CheckResult {
         id: "quote_causality".to_string(),
-        label: "Quote-before-compute & freshness at issuance".to_string(),
+        label: "Key-release/compute temporal order & quote freshness".to_string(),
         passed: order_ok,
         detail: format!(
-            "quote_ts={}ms, compute_ts={}ms, elapsed={}ms (max_quote_age={}ms)",
-            quote_ts,
-            bundle.issued_at_ms,
-            bundle.issued_at_ms as i128 - quote_ts as i128,
-            policy.max_quote_age_ms
+            "quote_ts={}ms, key_released={}ms, compute_ts={}ms, key_expires={}ms",
+            quote_ts, bundle.key_released_at_ms, bundle.issued_at_ms, bundle.expires_at_ms
         ),
     });
 
-    let ttl_ms = bundle.expires_at_ms.saturating_sub(bundle.issued_at_ms);
-    let ttl_ok = bundle.expires_at_ms > bundle.issued_at_ms && ttl_ms <= MAX_KEY_ENVELOPE_TTL_MS;
+    let ttl_ms = bundle
+        .expires_at_ms
+        .saturating_sub(bundle.key_released_at_ms);
+    let ttl_ok =
+        bundle.expires_at_ms > bundle.key_released_at_ms && ttl_ms <= MAX_KEY_ENVELOPE_TTL_MS;
     checks.push(CheckResult {
         id: "key_ttl_bound".to_string(),
         label: "Key envelope TTL bound".to_string(),
         passed: ttl_ok,
         detail: format!(
-            "key TTL {}ms (max allowed {}ms)",
+            "key TTL {}ms from release (max allowed {}ms)",
             ttl_ms, MAX_KEY_ENVELOPE_TTL_MS
         ),
     });
@@ -394,6 +405,7 @@ fn verify_bundle_inner(
                         &nonce,
                         &bundle.scope,
                         bundle.issued_at_ms,
+                        bundle.key_released_at_ms,
                         bundle.expires_at_ms,
                         &digest,
                     );
