@@ -120,6 +120,9 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | 2026-11-13 | Normative `docs/policy-spec.md` (`policy-v1`): exact integer score penalties, G1–G5 hard gates, thresholds `85`/`55`, grace ticks `2` | Separate Ruffin-style transient false-positive soft degradations (hysteresis) from immediate revoke triggers (toxic combo, stale TCB, crypto failure) |
 | 2026-11-13 | Session scope monotonicity: mid-session can down-scope `FullRaw -> AggregateOnly` on risk rise, but never auto-upgrade back without fresh initial request | Prevents transient scan recovery from silently re-granting raw data access on a long-lived session |
 | 2026-11-20 | Stateful `TrustBroker`: broker-issued nonces burned atomically before appraisal; active sessions renew/down-scope/revoke; quote-only fallback keeps quote hard gates in R2 | Replaying a cryptographically valid quote is rejected by ledger (`quote_report.ok == true` but decision `refuse`); dependency graph stays `attest` <- `trust-broker` <- `dev-nsm` |
+| 2026-11-23 | Enclave runtime binds `trust_mode`, `posture_used`, `scope`, `key_revision` **inside** KMS AEAD ciphertext; enclave enforces monotonic `key_revision` and local TTL self-expiry | Host cannot relabel `quote-only-fallback` or `AggregateOnly` in result bundles, cannot replay older higher-privilege envelopes after down-scope, cannot keep keys alive by dropping `revoke` |
+| 2026-11-25 | `key_released_at_ms` added to signed result preimage and `AttestationBundle` | Offline verifier checks quote freshness at key-release time and compute time within `[key_released_at_ms, expires_at_ms)` — delayed compute during key TTL verifies cleanly |
+| 2026-11-30 | Completed negative-test matrix A1–A15 + hostile-host boundary tests (`docs/negative-tests.md`) | 67/67 workspace tests passing (17 in dedicated fail-closed suite); every negative asserts `wrapped_key` is absent on refusal/defer/revoke |
 
 ---
 
@@ -135,7 +138,7 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | 6 | Draft patent-claim sketch (method claims) | ✅ done | — | `docs/patent-sketch.md` (12 draft claims; non-legal sketch) |
 | 7 | Scaffold verifier (Rust) + Nitro doc parser | ✅ done | — | `crates/attest`: X.509 chain, COSE ES384, PCR/nonce/TCB checks, posture verify, offline bundle verify |
 | 8 | Implement trust broker + posture signal | ✅ done | — | `crates/trust-broker` + `dev-nsm` emitter: 5 decisions, 41 tests green |
-| 9 | Negative-test suite (fail-closed) | ⬜ | — | Replay / wrong measurement / stale TCB / toxic combo / splicing |
+| 9 | Negative-test suite (fail-closed) | ✅ done | — | `negative_fail_closed_suite.rs` (A1–A15 + 2 hostile-host cases) — 67 tests passing total; `docs/negative-tests.md` |
 | 10 | Evaluation: latency + detection benchmarks | ⬜ | — | Comparison vs naive gate |
 | 11 | Novelty / patent search confirmation | 🟡 preliminary done | — | `docs/novelty-notes.md`; full patent-DB search still open |
 
@@ -185,7 +188,7 @@ posture *all* fail closed, plus latency benchmarks and a comparison against a na
 ## 8. Next step (recommended)
 
 M1–M4 code milestones are complete (proposal, verifier, trust broker, scoped KMS envelopes, simulated enclave
-runtime, CLI, deterministic `fixtures/`, 50 passing tests including replay/PCR/TCB/splicing/scope negatives).
+runtime, CLI, deterministic `fixtures/`, 67 passing tests including the full A1–A15 fail-closed negative suite).
 
 Remaining milestones:
 1. **M5 — Evaluation (Dec 2–4):** latency percentiles per component and end-to-end key release, plus a
