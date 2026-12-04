@@ -8,7 +8,7 @@ use crate::types::{
 };
 use aes_gcm::{
     aead::{Aead, KeyInit},
-    Aes256Gcm, Key, Nonce,
+    Aes256Gcm, Nonce,
 };
 use attest::bundle::{TRUST_MODE_CONTEXT_AWARE, TRUST_MODE_QUOTE_ONLY};
 use attest::cose::parse_cose_sign1;
@@ -158,11 +158,15 @@ impl TrustBroker {
         let h = attest::sha384_digest(&[&b"vault-iv"[..], plaintext_json_bytes].concat());
         let mut iv = [0u8; 12];
         iv.copy_from_slice(&h[..12]);
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&self.dataset_dek));
+        let cipher = Aes256Gcm::new_from_slice(&self.dataset_dek).expect("32-byte DEK");
         let mut out = iv.to_vec();
         out.extend(
             cipher
-                .encrypt(Nonce::from_slice(&iv), plaintext_json_bytes)
+                .encrypt(
+                    <&Nonce<aes_gcm::aead::consts::U12>>::try_from(iv.as_slice())
+                        .expect("12-byte IV"),
+                    plaintext_json_bytes,
+                )
                 .expect("AES-GCM encrypt"),
         );
         out

@@ -8,7 +8,7 @@ use attest::util::{hex_decode, hex_encode};
 use attest::x509::{verify_x509_chain, verifying_key_from_public_bytes};
 use dev_nsm::dataset::sample_payroll_dataset;
 use dev_nsm::enclave::{ComputeOperation, EnclaveInstance};
-use dev_nsm::measurement::{default_good_pcrs, default_stale_kernel_pcrs, PCR0_EIF};
+use dev_nsm::measurement::{default_stale_kernel_pcrs, PCR0_EIF};
 use dev_nsm::nsm::SimNsm;
 use dev_nsm::vectors::{FixtureWorld, FIXTURE_NOW_MS};
 use rand_chacha::ChaCha20Rng;
@@ -683,7 +683,7 @@ fn run_continuous_eval(
             EVAL_CLOCK_MS,
             None,
         );
-        if let Some(sid) = &init.session_id {
+        if init.session_id.is_some() {
             let _ = enc.ingest_broker_response(&init, EVAL_CLOCK_MS);
         }
 
@@ -744,7 +744,7 @@ fn run_continuous_eval(
             &PostureClaims::clean(m, m, &pcr3, EVAL_CLOCK_MS),
             &high_soft, false,
             &PostureClaims::clean(m, m, &pcr3, EVAL_CLOCK_MS),
-            "Hysteresis prevents false revocation: tick 1 soft spike -> probation defer (no key renewal, no revoke); tick 2 clean -> renewed AggregateOnly (monotonic no-auto-upgrade rule; session NOT killed)."),
+            "Hysteresis prevents false revocation: tick 1 soft spike -> probation defer (no new key issued, no revoke, prior scope unchanged); tick 2 clean -> session healthy and renewed under its existing FullRaw scope (key_revision advances)."),
         run_seq("Sustained soft score degradation across 2 ticks",
             &PostureClaims::clean(m, m, &pcr3, EVAL_CLOCK_MS),
             &high_soft, false,
@@ -857,8 +857,8 @@ pub fn render_markdown(rep: &EvalReport) -> String {
 
     md.push_str("## 1. Methodology & honesty notes\n\n");
     md.push_str(&format!(
-        "- **Host target:** `{}` (`{}` OS / arch reported by `std::env::consts`).\n",
-        rep.host_arch, rep.host_os
+        "- **Host target:** `{}` OS, `{}` architecture (`std::env::consts::OS` / `ARCH`).\n",
+        rep.host_os, rep.host_arch
     ));
     md.push_str(&format!(
         "- **Iterations per latency series:** {} measured + {} warmup iterations.\n",
@@ -883,7 +883,7 @@ pub fn render_markdown(rep: &EvalReport) -> String {
             l.component, l.iterations, l.mean_us, l.p50_us, l.p95_us, l.p99_us, l.min_us, l.max_us
         ));
     }
-    md.push_str("\nStage descriptions:/n/n");
+    md.push_str("\n\nStage descriptions:\n\n");
     for l in &rep.latency {
         md.push_str(&format!("- `{}` — {}\n", l.component, l.description));
     }

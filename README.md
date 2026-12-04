@@ -54,6 +54,8 @@ the untrusted-provider threat model. See `docs/preexisting-tech.md §5` for the 
 | [`docs/proposal.md`](docs/proposal.md) | Scoped proposal: method, milestones, evaluation | understanding exact v0 build scope |
 | [`docs/threat-model.md`](docs/threat-model.md) | Adversary regimes (R1/R2), trust roots, attack table A1–A15 | explaining what is trusted and why |
 | [`docs/patent-sketch.md`](docs/patent-sketch.md) | Draft method/system/CRM claims + non-legal disclaimer | discussing patent option (not legal advice) |
+| [`docs/negative-tests.md`](docs/negative-tests.md) | A1–A15 fail-closed test matrix mapped to test functions | proving negative behavior is tested, not assumed |
+| [`docs/evaluation-results.md`](docs/evaluation-results.md) | Measured native latency & 3-gate detection results | reading empirical numbers for paper/viva |
 | [`docs/novelty-notes.md`](docs/novelty-notes.md) | Preliminary novelty screen (queries, real sources, narrowed claim) | defending what is and is not novel |
 | [`docs/policy-spec.md`](docs/policy-spec.md) | Normative `policy-v1` score weights, gates G1–G5, 5-decision matrix | exact broker rules & thresholds |
 
@@ -65,7 +67,7 @@ All core verification, broker policy and enclave scope logic are implemented in 
 Quotes use a **local simulated Root CA** with real COSE/X.509/ES384 crypto — never claimed to be AWS-signed.
 
 ```bash
-# 1. Run the full test suite (attest, trust-broker, dev-nsm, pc-cli; 50 tests)
+# 1. Run the full test suite (68 tests across attest, trust-broker, dev-nsm, pc-cli)
 cargo test --workspace
 
 # 2. Verify exported attestation bundles offline (third-party verifier, exit 0 = VALID, exit 1 = INVALID)
@@ -122,7 +124,9 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | 2026-11-20 | Stateful `TrustBroker`: broker-issued nonces burned atomically before appraisal; active sessions renew/down-scope/revoke; quote-only fallback keeps quote hard gates in R2 | Replaying a cryptographically valid quote is rejected by ledger (`quote_report.ok == true` but decision `refuse`); dependency graph stays `attest` <- `trust-broker` <- `dev-nsm` |
 | 2026-11-23 | Enclave runtime binds `trust_mode`, `posture_used`, `scope`, `key_revision` **inside** KMS AEAD ciphertext; enclave enforces monotonic `key_revision` and local TTL self-expiry | Host cannot relabel `quote-only-fallback` or `AggregateOnly` in result bundles, cannot replay older higher-privilege envelopes after down-scope, cannot keep keys alive by dropping `revoke` |
 | 2026-11-25 | `key_released_at_ms` added to signed result preimage and `AttestationBundle` | Offline verifier checks quote freshness at key-release time and compute time within `[key_released_at_ms, expires_at_ms)` — delayed compute during key TTL verifies cleanly |
-| 2026-11-30 | Completed negative-test matrix A1–A15 + hostile-host boundary tests (`docs/negative-tests.md`) | 67/67 workspace tests passing (17 in dedicated fail-closed suite); every negative asserts `wrapped_key` is absent on refusal/defer/revoke |
+| 2026-11-30 | Completed negative-test matrix A1–A15 + hostile-host boundary tests (`docs/negative-tests.md`) | 17 tests in dedicated fail-closed suite; every negative asserts `wrapped_key` is absent on refusal/defer/revoke |
+| 2026-12-02 | Evaluation harness `pc-cli bench`: 3 gates compared — G0 naive launch quote, G1 **strict quote-only** (nonce+TCB+timestamp, no posture), G2 Thread-A broker | Including strong G1 baseline avoids strawman comparison: G1 already blocks crypto/TCB attacks; G2 must prove value on environmental/splicing/replay attacks |
+| 2026-12-04 | Measured release results committed (`eval/benchmarks.json`, `docs/evaluation-results.md`) | Broker gate mean **4.49 ms** (p95 **4.82 ms**); full attest→release→compute→offline-verify mean **9.25 ms** (p95 **9.61 ms**); policy logic alone **0.161 µs**; hostile FullRaw block rate **25% (G0) -> 50% (G1) -> 100% (G2)** with **0%** benign FullRaw false denial on 3 benign scenarios |
 
 ---
 
@@ -139,7 +143,7 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | 7 | Scaffold verifier (Rust) + Nitro doc parser | ✅ done | — | `crates/attest`: X.509 chain, COSE ES384, PCR/nonce/TCB checks, posture verify, offline bundle verify |
 | 8 | Implement trust broker + posture signal | ✅ done | — | `crates/trust-broker` + `dev-nsm` emitter: 5 decisions, 41 tests green |
 | 9 | Negative-test suite (fail-closed) | ✅ done | — | `negative_fail_closed_suite.rs` (A1–A15 + 2 hostile-host cases) — 67 tests passing total; `docs/negative-tests.md` |
-| 10 | Evaluation: latency + detection benchmarks | ⬜ | — | Comparison vs naive gate |
+| 10 | Evaluation: latency + detection benchmarks | ✅ done | — | `eval/benchmarks.json` + `docs/evaluation-results.md`: 300-iter release timings + 3-gate comparison (G0/G1/G2) |
 | 11 | Novelty / patent search confirmation | 🟡 preliminary done | — | `docs/novelty-notes.md`; full patent-DB search still open |
 
 ---
@@ -187,14 +191,12 @@ posture *all* fail closed, plus latency benchmarks and a comparison against a na
 
 ## 8. Next step (recommended)
 
-M1–M4 code milestones are complete (proposal, verifier, trust broker, scoped KMS envelopes, simulated enclave
-runtime, CLI, deterministic `fixtures/`, 67 passing tests including the full A1–A15 fail-closed negative suite).
+M1–M5 milestones are complete (proposal, verifier, trust broker, scoped KMS envelopes, simulated enclave
+runtime, CLI, deterministic `fixtures/`, 68 passing tests including A1–A15, and measured release benchmarks
+in `eval/benchmarks.json` + `docs/evaluation-results.md`).
 
-Remaining milestones:
-1. **M5 — Evaluation (Dec 2–4):** latency percentiles per component and end-to-end key release, plus a
-   labeled detection/error-rate comparison of a naive quote-only gate vs Thread-A broker (`eval/benchmarks.json`
-   and `docs/evaluation-results.md`).
-2. **M6 — Operator console / Trust Lab showcase (Dec 7–10):** compile Rust verifier + broker + simulator to
+Remaining milestone:
+1. **M6 — Operator console / Trust Lab showcase (Dec 7–10):** compile Rust verifier + broker + simulator to
    WebAssembly (`wasm-bindgen`) and ship an interactive browser app (live attack lab, scoped compute demo,
-   offline bundle verifier in browser, security-graph view, benchmarks) deployable as static files to
-   Vercel or Netlify.
+   offline bundle verifier in browser, security-graph view, live WASM benchmarks) deployable as static files
+   to Vercel or Netlify.

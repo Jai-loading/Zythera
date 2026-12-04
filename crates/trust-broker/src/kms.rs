@@ -15,7 +15,7 @@
 use crate::types::Scope;
 use aes_gcm::{
     aead::{Aead, KeyInit, Payload},
-    Aes256Gcm, Key, Nonce,
+    Aes256Gcm, Nonce,
 };
 use attest::util::{hex_decode, hex_encode};
 use hkdf::Hkdf;
@@ -164,7 +164,7 @@ pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
         req.session_id,
         req.recipient_public_key_sec1,
     )?;
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&wrap_key_bytes));
+    let cipher = Aes256Gcm::new_from_slice(&wrap_key_bytes).map_err(|_| KmsError::KdfFailed)?;
 
     let inner = InnerKeyEnvelope {
         dek_hex: hex_encode(req.dek),
@@ -184,7 +184,8 @@ pub fn wrap_key_envelope<R: Rng + CryptoRng + ?Sized>(
     rng.fill_bytes(&mut nonce12);
     let ct = cipher
         .encrypt(
-            Nonce::from_slice(&nonce12),
+            <&Nonce<aes_gcm::aead::consts::U12>>::try_from(nonce12.as_slice())
+                .map_err(|_| KmsError::DecryptionFailed)?,
             Payload {
                 msg: &plaintext,
                 aad: &aad_bytes(req.job_id),
@@ -231,11 +232,12 @@ pub fn unseal_key_envelope(
         expected_session_id,
         &enclave_pub_sec1,
     )?;
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&wrap_key_bytes));
+    let cipher = Aes256Gcm::new_from_slice(&wrap_key_bytes).map_err(|_| KmsError::KdfFailed)?;
 
     let pt = cipher
         .decrypt(
-            Nonce::from_slice(&nonce12),
+            <&Nonce<aes_gcm::aead::consts::U12>>::try_from(nonce12.as_slice())
+                .map_err(|_| KmsError::DecryptionFailed)?,
             Payload {
                 msg: &ct,
                 aad: &aad_bytes(expected_job_id),

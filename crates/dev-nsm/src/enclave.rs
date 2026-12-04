@@ -293,12 +293,14 @@ impl EnclaveInstance {
         }
         use aes_gcm::{
             aead::{Aead, KeyInit},
-            Aes256Gcm, Key, Nonce,
+            Aes256Gcm, Nonce,
         };
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&rec.envelope.dek));
+        let cipher = Aes256Gcm::new_from_slice(&rec.envelope.dek)
+            .map_err(|_| EnclaveError::DatasetDecryptFailed)?;
         let mut plaintext_buf = cipher
             .decrypt(
-                Nonce::from_slice(&encrypted_vault_dataset[..12]),
+                <&Nonce<aes_gcm::aead::consts::U12>>::try_from(&encrypted_vault_dataset[..12])
+                    .map_err(|_| EnclaveError::DatasetDecryptFailed)?,
                 &encrypted_vault_dataset[12..],
             )
             .map_err(|_| EnclaveError::DatasetDecryptFailed)?;
