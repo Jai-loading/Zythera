@@ -572,6 +572,9 @@ version = "0.1.0"
 dependencies = [
  "attest",
  "dev-nsm",
+ "p384",
+ "rand_chacha",
+ "rand_core",
  "serde",
  "serde_json",
  "thiserror",

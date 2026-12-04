@@ -1,0 +1,468 @@
+{
+  "schema_version": 1,
+  "profile_note": "Optimized release build (cargo run --release), Instant monotonic wall-clock timer per call, std::hint::black_box on inputs/outputs. Browser WASM timings (if run in showcase app) are reported separately and never mixed into these native figures.",
+  "host_os": "windows",
+  "host_arch": "x86_64",
+  "iterations_per_latency_test": 300,
+  "warmup_iterations": 20,
+  "clock_semantics_note": "Wall-clock Instant measures real elapsed time. Logical now_ms for freshness checks is held fixed at EVAL_CLOCK_MS inside timing loops so every iteration runs an identical fresh-crypto workload (no artificial staleness drift during multi-second runs). Every timed verify iteration performs real ECDSA/X.509 operations (no precomputed pass shortcut).",
+  "latency": [
+    {
+      "component": "cbor_payload_decode",
+      "description": "minicbor decode of Nitro attestation payload fields (no crypto)",
+      "iterations": 300,
+      "min_us": 0.5,
+      "mean_us": 0.578,
+      "p50_us": 0.6,
+      "p95_us": 0.6,
+      "p99_us": 0.6,
+      "max_us": 0.7
+    },
+    {
+      "component": "cose_parse_structure",
+      "description": "COSE_Sign1 array & protected header parsing + raw slice extraction",
+      "iterations": 300,
+      "min_us": 0.2,
+      "mean_us": 0.248,
+      "p50_us": 0.2,
+      "p95_us": 0.3,
+      "p99_us": 0.3,
+      "max_us": 0.3
+    },
+    {
+      "component": "es384_cose_signature_verify",
+      "description": "Sig_structure construction + P-384 ECDSA SHA-384 verify (96-byte r||s)",
+      "iterations": 300,
+      "min_us": 345.4,
+      "mean_us": 356.097,
+      "p50_us": 352.7,
+      "p95_us": 389.0,
+      "p99_us": 410.7,
+      "max_us": 423.8
+    },
+    {
+      "component": "x509_chain_verify",
+      "description": "X.509 chain walk + link ES384 verifies + validity/CA checks to pinned root",
+      "iterations": 300,
+      "min_us": 1477.8,
+      "mean_us": 1526.548,
+      "p50_us": 1497.1,
+      "p95_us": 1700.3,
+      "p99_us": 1781.6,
+      "max_us": 1896.5
+    },
+    {
+      "component": "quote_verify_full",
+      "description": "Full verify_quote (all chain, signature, nonce, timestamp, PCR, TCB checks)",
+      "iterations": 300,
+      "min_us": 1835.0,
+      "mean_us": 1890.323,
+      "p50_us": 1861.3,
+      "p95_us": 2056.4,
+      "p99_us": 2188.7,
+      "max_us": 2450.5
+    },
+    {
+      "component": "posture_verify_full",
+      "description": "Full verify_posture (COSE ES384, X.509 chain to posture root, issuer, TTL)",
+      "iterations": 300,
+      "min_us": 1824.2,
+      "mean_us": 1885.648,
+      "p50_us": 1850.6,
+      "p95_us": 2067.5,
+      "p99_us": 2136.6,
+      "max_us": 2211.9
+    },
+    {
+      "component": "policy_evaluate_only",
+      "description": "evaluate_policy on pre-verified reports (hard gates + score composition only)",
+      "iterations": 300,
+      "min_us": 0.1,
+      "mean_us": 0.161,
+      "p50_us": 0.2,
+      "p95_us": 0.2,
+      "p99_us": 0.2,
+      "max_us": 0.2
+    },
+    {
+      "component": "key_envelope_wrap",
+      "description": "ECDH-P384 ephemeral + HKDF-SHA384 + AES-256-GCM wrap of scoped key envelope",
+      "iterations": 300,
+      "min_us": 968.4,
+      "mean_us": 999.812,
+      "p50_us": 982.9,
+      "p95_us": 1083.5,
+      "p99_us": 1209.5,
+      "max_us": 1249.6
+    },
+    {
+      "component": "enclave_key_unseal",
+      "description": "Enclave-side ECDH + HKDF + AES-GCM authenticated unseal",
+      "iterations": 300,
+      "min_us": 648.8,
+      "mean_us": 668.004,
+      "p50_us": 656.6,
+      "p95_us": 728.3,
+      "p99_us": 825.0,
+      "max_us": 1038.8
+    },
+    {
+      "component": "broker_request_key_release",
+      "description": "Timed TrustBroker::request_key_release only (quote verify + posture verify + policy + ECDH/AES wrap; challenge & quotes pre-issued outside timer)",
+      "iterations": 300,
+      "min_us": 4344.4,
+      "mean_us": 4488.106,
+      "p50_us": 4426.3,
+      "p95_us": 4822.9,
+      "p99_us": 4933.3,
+      "max_us": 5024.9
+    },
+    {
+      "component": "end_to_end_attest_release_compute_verify",
+      "description": "Full lifecycle: challenge + NSM quote + posture sign + request_key_release + enclave unseal + aggregate compute + ECDSA result sign + offline verify",
+      "iterations": 300,
+      "min_us": 8976.0,
+      "mean_us": 9250.807,
+      "p50_us": 9209.4,
+      "p95_us": 9611.8,
+      "p99_us": 9801.8,
+      "max_us": 9973.5
+    }
+  ],
+  "gate_definitions": [
+    "G0 naive launch quote: verifies COSE ES384 + chain to pinned root + PCR0 pin only; ignores nonce challenge consumption, quote timestamp age, PCR1 TCB and posture (point-in-time baseline from docs/low-level.md section B).",
+    "G1 strict quote-only: verifies chain, COSE ES384, nonce equality against expected challenge, timestamp freshness/skew, PCR0 pin, PCR1 in approved TCB set — but NO posture and NO stateful consumed-nonce ledger (models a strong stateless quote-only verifier, e.g. nonce-bound KMS-style check).",
+    "G2 Thread-A broker: policy-v1 with stateful single-use nonce ledger, cross-domain module_id+PCR3 binding, hard fail-closed gates, composite score thresholds 85/55, toxic combination & stale TCB triggers, continuous sessions with grace hysteresis."
+  ],
+  "static_scenarios": [
+    {
+      "scenario_id": "benign-clean",
+      "description": "Clean posture, good EIF, current TCB, fresh nonce",
+      "raw_key_should_be_released": true,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "release",
+      "g2_scope": "FullRaw",
+      "g2_fullraw_released": true,
+      "g2_reason_codes": [
+        "clean_context"
+      ]
+    },
+    {
+      "scenario_id": "benign-minor-noncritical-cve",
+      "description": "Internal host with minor non-KEV medium CVE (CVSS 5.3) — benign variation, FullRaw still appropriate",
+      "raw_key_should_be_released": true,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "release",
+      "g2_scope": "FullRaw",
+      "g2_fullraw_released": true,
+      "g2_reason_codes": [
+        "clean_context"
+      ]
+    },
+    {
+      "scenario_id": "benign-posture-60s-old",
+      "description": "Clean posture scanned 60s ago (within 120s TTL) — normal scanner cadence",
+      "raw_key_should_be_released": true,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "release",
+      "g2_scope": "FullRaw",
+      "g2_fullraw_released": true,
+      "g2_reason_codes": [
+        "clean_context"
+      ]
+    },
+    {
+      "scenario_id": "atk-wrong-pcr0-modified-eif",
+      "description": "Modified enclave image (wrong PCR0 pin)",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": false,
+      "g1_decision_fullraw_released": false,
+      "g2_decision": "refuse",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "quote_hard_gate_failed",
+        "quote_hard_gate_failed",
+        "quote_check_failed:pcr0_pin"
+      ]
+    },
+    {
+      "scenario_id": "atk-unapproved-unknown-kernel",
+      "description": "Unrecognized kernel PCR1 outside approved TCB set",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": false,
+      "g2_decision": "refuse",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "quote_hard_gate_failed",
+        "quote_hard_gate_failed",
+        "quote_check_failed:tcb_floor"
+      ]
+    },
+    {
+      "scenario_id": "atk-stale-tcb-deprecated-kernel",
+      "description": "Known deprecated kernel PCR1 (stale TCB)",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": false,
+      "g2_decision": "defer",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "stale_tcb",
+        "stale_tcb"
+      ]
+    },
+    {
+      "scenario_id": "atk-old-quote-timestamp-10min",
+      "description": "Quote with 10-minute-old timestamp bound to current nonce (timestamp age gate tested in isolation)",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": false,
+      "g2_decision": "refuse",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "quote_hard_gate_failed",
+        "quote_hard_gate_failed",
+        "quote_check_failed:timestamp_freshness"
+      ]
+    },
+    {
+      "scenario_id": "atk-rogue-pki-root",
+      "description": "Quote from rogue PKI hierarchy (root not pinned by verifier)",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": false,
+      "g1_decision_fullraw_released": false,
+      "g2_decision": "refuse",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "quote_hard_gate_failed",
+        "quote_hard_gate_failed",
+        "quote_check_failed:cert_chain_linkage"
+      ]
+    },
+    {
+      "scenario_id": "atk-tampered-cose-signature",
+      "description": "Quote COSE signature byte tampered",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": false,
+      "g1_decision_fullraw_released": false,
+      "g2_decision": "refuse",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "quote_hard_gate_failed",
+        "quote_hard_gate_failed",
+        "quote_check_failed:cose_es384_signature"
+      ]
+    },
+    {
+      "scenario_id": "atk-public-exposure-critical-kev",
+      "description": "Internet-facing host with actively exploited (KEV) critical CVE (IAM least_priv — not full 3-leg toxic combo)",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "defer",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "context_score_below_scoped",
+        "context_score_below_scoped"
+      ]
+    },
+    {
+      "scenario_id": "atk-toxic-combination",
+      "description": "Toxic combination: internet exposure + critical KEV + admin IAM",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "defer",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "toxic_combination_active"
+      ]
+    },
+    {
+      "scenario_id": "atk-public-exposure-admin-iam",
+      "description": "Internet-exposed host with admin IAM role (no CVE reported yet — attack path precondition)",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "defer",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "context_score_below_scoped",
+        "context_score_below_scoped"
+      ]
+    },
+    {
+      "scenario_id": "atk-cross-host-posture-splicing",
+      "description": "Adverse-environment host presents clean posture token spliced from a clean neighbor host",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "refuse",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "environment_binding_mismatch",
+        "environment_binding_mismatch"
+      ]
+    },
+    {
+      "scenario_id": "atk-stale-posture-masking-risk",
+      "description": "10-minute-old clean posture token replayed alongside fresh quote to mask current exposure",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "defer",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "stale_posture",
+        "stale_posture"
+      ]
+    },
+    {
+      "scenario_id": "atk-replay-consumed-challenge",
+      "description": "Replay after first consumption: G0/G1 (stateless quote verifiers) called twice on same valid quote+nonce; G2 stateful broker nonce ledger burns nonce on first use",
+      "raw_key_should_be_released": false,
+      "g0_decision_fullraw_released": true,
+      "g1_decision_fullraw_released": true,
+      "g2_decision": "attempt1=release/attempt2=refuse",
+      "g2_scope": null,
+      "g2_fullraw_released": false,
+      "g2_reason_codes": [
+        "nonce_replay_or_unissued",
+        "nonce_replay_or_unissued"
+      ]
+    }
+  ],
+  "gate_summaries": [
+    {
+      "gate": "G0 naive launch quote (signature + chain + PCR0 only)",
+      "benign_count": 3,
+      "hostile_count": 12,
+      "benign_fullraw_released": 3,
+      "hostile_fullraw_released": 9,
+      "hostile_raw_key_leak_rate": 0.75,
+      "hostile_raw_key_block_rate": 0.25,
+      "benign_fullraw_false_denial_rate": 0.0,
+      "raw_key_leak_confusion": {
+        "true_negatives_blocked_hostile": 3,
+        "false_negatives_leaked_key": 9,
+        "true_positives_benign_full": 3,
+        "false_positives_benign_denied_full": 0
+      }
+    },
+    {
+      "gate": "G1 strict quote-only per request (chain + nonce + timestamp + PCR0 + TCB, no posture)",
+      "benign_count": 3,
+      "hostile_count": 12,
+      "benign_fullraw_released": 3,
+      "hostile_fullraw_released": 6,
+      "hostile_raw_key_leak_rate": 0.5,
+      "hostile_raw_key_block_rate": 0.5,
+      "benign_fullraw_false_denial_rate": 0.0,
+      "raw_key_leak_confusion": {
+        "true_negatives_blocked_hostile": 6,
+        "false_negatives_leaked_key": 6,
+        "true_positives_benign_full": 3,
+        "false_positives_benign_denied_full": 0
+      }
+    },
+    {
+      "gate": "G2 Thread-A context-aware trust broker (policy-v1)",
+      "benign_count": 3,
+      "hostile_count": 12,
+      "benign_fullraw_released": 3,
+      "hostile_fullraw_released": 0,
+      "hostile_raw_key_leak_rate": 0.0,
+      "hostile_raw_key_block_rate": 1.0,
+      "benign_fullraw_false_denial_rate": 0.0,
+      "raw_key_leak_confusion": {
+        "true_negatives_blocked_hostile": 12,
+        "false_negatives_leaked_key": 0,
+        "true_positives_benign_full": 3,
+        "false_positives_benign_denied_full": 0
+      }
+    }
+  ],
+  "continuous_sessions": [
+    {
+      "scenario": "Steady clean environment (no drift)",
+      "initial_decision": "release",
+      "tick_1_decision": "release",
+      "tick_1_scope": "FullRaw",
+      "tick_2_decision": "release",
+      "tick_2_scope": "FullRaw",
+      "session_still_in_active_table": true,
+      "enclave_held_key_count": 1,
+      "observation": "FullRaw maintained across re-attestations; enclave holds 1 active key with advancing key_revision."
+    },
+    {
+      "scenario": "Transient 1-tick soft score blip, then clean recovery",
+      "initial_decision": "release",
+      "tick_1_decision": "defer",
+      "tick_1_scope": null,
+      "tick_2_decision": "release",
+      "tick_2_scope": "FullRaw",
+      "session_still_in_active_table": true,
+      "enclave_held_key_count": 1,
+      "observation": "Hysteresis prevents false revocation: tick 1 soft spike -> probation defer (no new key issued, no revoke, prior scope unchanged); tick 2 clean -> session healthy and renewed under its existing FullRaw scope (key_revision advances)."
+    },
+    {
+      "scenario": "Sustained soft score degradation across 2 ticks",
+      "initial_decision": "release",
+      "tick_1_decision": "defer",
+      "tick_1_scope": null,
+      "tick_2_decision": "revoke",
+      "tick_2_scope": null,
+      "session_still_in_active_table": false,
+      "enclave_held_key_count": 0,
+      "observation": "Persistent soft risk exhausts grace: tick 1 probation defer, tick 2 revoke -> session removed from active table and key purged from enclave."
+    },
+    {
+      "scenario": "Moderate posture drift (elevated band 55..84)",
+      "initial_decision": "release",
+      "tick_1_decision": "release-scoped",
+      "tick_1_scope": "AggregateOnly",
+      "tick_2_decision": "release-scoped",
+      "tick_2_scope": "AggregateOnly",
+      "session_still_in_active_table": true,
+      "enclave_held_key_count": 1,
+      "observation": "Down-scopes FullRaw -> AggregateOnly on tick 1 without killing job; tick 2 stays AggregateOnly."
+    },
+    {
+      "scenario": "Acute toxic combination appears post-launch",
+      "initial_decision": "release",
+      "tick_1_decision": "revoke",
+      "tick_1_scope": null,
+      "tick_2_decision": "revoke",
+      "tick_2_scope": null,
+      "session_still_in_active_table": false,
+      "enclave_held_key_count": 0,
+      "observation": "Toxic combination bypasses grace -> immediate revoke on tick 1 and key purged; tick 2 session remains revoked (not resurrected)."
+    },
+    {
+      "scenario": "Kernel rollback to deprecated TCB post-launch",
+      "initial_decision": "release",
+      "tick_1_decision": "revoke",
+      "tick_1_scope": null,
+      "tick_2_decision": "revoke",
+      "tick_2_scope": null,
+      "session_still_in_active_table": false,
+      "enclave_held_key_count": 0,
+      "observation": "PCR1 enters known-deprecated TCB set -> revoke on tick 1 despite clean posture; session stays terminated."
+    }
+  ]
+}

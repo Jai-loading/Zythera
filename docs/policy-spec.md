@@ -29,6 +29,13 @@ The trust broker consumes **four** authenticated or policy-owned inputs on each 
 | `refuse` | Terminal rejection of this key request | **Never** |
 | `revoke` | Active session terminated immediately; any held key invalidated logically by session table and enclave session binding | **Never** |
 
+**Probation scope rule (`defer` with `session_probation = true`):** probation withholds *renewal* of key material
+and increments `consecutive_soft_failures`, but does **not** change `session.current_scope`. Any key already held
+inside the enclave stays bounded by its already-issued `expires_at_ms` TTL. If posture recovers before grace is
+exhausted, renewal proceeds at the session's unchanged scope (if that scope was `AggregateOnly`, monotonic scope
+prevents auto-upgrading it to `FullRaw`; if scope remained `FullRaw` because scope was never down-scoped, recovery
+renews `FullRaw`). Scope reduction is performed explicitly by `release-scoped` (`down_scoped = true`).
+
 Note on active sessions: `refuse` is never returned for an already-established session — refusing a
 *new* key does not remove a key the enclave may already hold. Active sessions that violate non-overridable
 gates get `revoke`. `defer` on an active session means **renewal held during grace window** (probation

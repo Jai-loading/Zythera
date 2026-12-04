@@ -10,6 +10,7 @@ USAGE:
   pc-cli verify-bundle --bundle <path.json> --policy <policy.json> [--at-now <ms>] [--json]
   pc-cli fixtures --out <dir>
   pc-cli scenario --name <scenario> [--json]
+  pc-cli bench [--iterations <N>] [--out <json>] [--md-out <md>]
   pc-cli help
 
 NOTES:
@@ -40,6 +41,7 @@ fn main() -> ExitCode {
         "verify-bundle" => cmd_verify(&args[1..]),
         "fixtures" => cmd_fixtures(&args[1..]),
         "scenario" => cmd_scenario(&args[1..]),
+        "bench" => cmd_bench(&args[1..]),
         other => {
             eprintln!(
                 "Unknown subcommand '{other}'.\n\n{USAGE}{}",
@@ -186,4 +188,52 @@ fn cmd_scenario(args: &[String]) -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_bench(args: &[String]) -> ExitCode {
+    let iterations: usize = flag_value(args, "--iterations")
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(200);
+    if cfg!(debug_assertions) {
+        eprintln!("WARNING: running DEBUG build. Latency numbers are unoptimized and not publication-grade. Re-run with `cargo run --release -p pc-cli -- bench ...`.");
+    }
+    let out_json = flag_value(args, "--out").unwrap_or_else(|| "eval/benchmarks.json".to_string());
+    let out_md =
+        flag_value(args, "--md-out").unwrap_or_else(|| "docs/evaluation-results.md".to_string());
+
+    println!("Running evaluation harness (iterations={iterations}) ...");
+    let rep = pc_cli::eval::run_evaluation(iterations);
+    if let Some(parent) = std::path::Path::new(&out_json).parent() {
+        if let Err(e) = std::fs::create_dir_all(parent) {
+            eprintln!("cannot create {}: {e}", parent.display());
+            return ExitCode::from(2);
+        }
+    }
+    if let Err(e) = std::fs::write(
+        &out_json,
+        format!("{}\n", serde_json::to_string_pretty(&rep).unwrap()),
+    ) {
+        eprintln!("cannot write {out_json}: {e}");
+        return ExitCode::from(2);
+    }
+    if let Some(parent) = std::path::Path::new(&out_md).parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Err(e) = std::fs::write(&out_md, pc_cli::eval::render_markdown(&rep)) {
+        eprintln!("cannot write {out_md}: {e}");
+        return ExitCode::from(2);
+    }
+
+    println!("Wrote {out_json} and {out_md}");
+    for l in &rep.latency {
+        println!(
+            "  {:<45} mean={:>8.1} us  p50={:>8.1} us  p95={:>8.1} us  p99={:>8.1} us",
+            l.component, l.mean_us, l.p50_us, l.p95_us, l.p99_us
+        );
+    }
+    for g in &rep.gate_summaries {
+        println!("  Gate [{}]: hostile FullRaw block={:.1}% (leak {} / {}), benign FullRaw false-denial={:.1}%",
+            g.gate, 100.0 * g.hostile_raw_key_block_rate, g.hostile_fullraw_released, g.hostile_count, 100.0 * g.benign_fullraw_false_denial_rate);
+    }
+    ExitCode::SUCCESS
 }
