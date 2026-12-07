@@ -180,6 +180,53 @@ pub fn verify_bundle_from_json(
     }
 }
 
+/// Structural JSON equality that treats numerically equal integers and floats as equal
+/// (e.g. `1945000.0` == `1945000`), because JSON formatters (like JS `JSON.stringify`) drop `.0`
+/// from integral floats, which `serde_json` otherwise deserializes into different Number variants.
+/// Value changes still compare unequal, so display tampering remains detectable.
+pub fn json_semantic_eq(a: &serde_json::Value, b: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match (a, b) {
+        (Value::Number(na), Value::Number(nb)) => {
+            if na == nb {
+                return true;
+            }
+            match (na.as_f64(), nb.as_f64()) {
+                (Some(x), Some(y)) => {
+                    if x != y {
+                        return false;
+                    }
+                    // Avoid >2^53 precision mismatch when both are exact integers
+                    if (na.is_u64() || na.is_i64()) && (nb.is_u64() || nb.is_i64()) {
+                        return false;
+                    }
+                    true
+                }
+                _ => false,
+            }
+        }
+        (Value::Array(aa), Value::Array(bb)) => {
+            aa.len() == bb.len()
+                && aa
+                    .iter()
+                    .zip(bb.iter())
+                    .all(|(x, y)| json_semantic_eq(x, y))
+        }
+        (Value::Object(oa), Value::Object(ob)) => {
+            oa.len() == ob.len()
+                && oa.iter().all(|(k, va)| {
+                    ob.get(k)
+                        .map(|vb| json_semantic_eq(va, vb))
+                        .unwrap_or(false)
+                })
+        }
+        (Value::Bool(x), Value::Bool(y)) => x == y,
+        (Value::String(x), Value::String(y)) => x == y,
+        (Value::Null, Value::Null) => true,
+        _ => false,
+    }
+}
+
 fn tagged_quote_checks(qr_checks: &[CheckResult]) -> Vec<CheckResult> {
     qr_checks
         .iter()
@@ -378,7 +425,7 @@ fn verify_bundle_inner(
 
     let parsed_json: Result<serde_json::Value, _> = serde_json::from_slice(&result_bytes);
     let json_consistent = match &parsed_json {
-        Ok(v) => *v == bundle.result_json,
+        Ok(v) => json_semantic_eq(v, &bundle.result_json),
         Err(_) => false,
     };
     checks.push(CheckResult {

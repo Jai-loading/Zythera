@@ -127,6 +127,8 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | 2026-11-30 | Completed negative-test matrix A1–A15 + hostile-host boundary tests (`docs/negative-tests.md`) | 17 tests in dedicated fail-closed suite; every negative asserts `wrapped_key` is absent on refusal/defer/revoke |
 | 2026-12-02 | Evaluation harness `pc-cli bench`: 3 gates compared — G0 naive launch quote, G1 **strict quote-only** (nonce+TCB+timestamp, no posture), G2 Thread-A broker | Including strong G1 baseline avoids strawman comparison: G1 already blocks crypto/TCB attacks; G2 must prove value on environmental/splicing/replay attacks |
 | 2026-12-04 | Measured release results committed (`eval/benchmarks.json`, `docs/evaluation-results.md`) | Broker gate mean **4.49 ms** (p95 **4.82 ms**); full attest→release→compute→offline-verify mean **9.25 ms** (p95 **9.61 ms**); policy logic alone **0.161 µs**; hostile FullRaw block rate **25% (G0) -> 50% (G1) -> 100% (G2)** with **0%** benign FullRaw false denial on 3 benign scenarios |
+| 2026-12-07 | WASM bridge `crates/wasm` (`pc-wasm`, `wasm-bindgen`): pure-Rust `LabWorld` + JSON string boundary | Same verifier + broker + simulator runs natively (CLI) and inside browser WebAssembly; 71 native tests + Node `.wasm` execution verified |
+| 2026-12-07 | Bundle `result_json` consistency uses numeric semantic equality (`1945000` == `1945000.0`) | Real bug found by Node WASM roundtrip test: JS `JSON.stringify` drops `.0` on integral floats; semantic numeric comparison accepts JS-formatted bundles while still rejecting value tampering |
 
 ---
 

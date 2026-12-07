@@ -4,7 +4,7 @@
 //! in verifier configuration, never implicitly trusted because they appear in a cabundle.
 
 use attest::sha384_digest;
-use der::Encode;
+use der::{Decode, Encode};
 use p384::{ecdsa::SigningKey, elliptic_curve::Generate};
 use rand_chacha::ChaCha20Rng;
 use rand_core::{CryptoRng, SeedableRng};
@@ -220,6 +220,43 @@ pub fn generate_pki(
     }
 }
 
+/// Issue an additional leaf certificate under this hierarchy's intermediate CA with custom
+/// validity bounds (used to isolate expired / not-yet-valid leaf tests without changing root pin).
+pub fn issue_extra_leaf(
+    pki: &PkiHierarchy,
+    seed: [u8; 32],
+    leaf_cn: &str,
+    not_before: &str,
+    not_after: &str,
+) -> KeyCert {
+    let mut rng = ChaCha20Rng::from_seed(seed);
+    let sk = new_signing_key(&mut rng);
+    let validity = Validity::new(
+        Time::from_str(not_before).expect("valid ISO not_before"),
+        Time::from_str(not_after).expect("valid ISO not_after"),
+    );
+    let subject_name =
+        Name::from_str(&format!("CN={leaf_cn},O=PrivateCompute Prototype PKI")).unwrap();
+    // Recover issuer Name string from intermediate cert DER via x509-cert decoding
+    let int_cert = x509_cert::Certificate::from_der(&pki.intermediate.cert_der)
+        .expect("parse intermediate DER");
+    let issuer_name = int_cert.tbs_certificate().subject().clone();
+    let profile = DevProfile {
+        subject: subject_name,
+        issuer: issuer_name,
+        is_ca: false,
+        path_len: None,
+        key_cert_sign: false,
+    };
+    let cert_der = build_signed_cert(
+        profile,
+        serial_from_seed(seed, 77),
+        &validity,
+        &sk,
+        &pki.intermediate.key,
+    );
+    KeyCert { key: sk, cert_der }
+}
 impl PkiHierarchy {
     pub fn cabundle(&self) -> Vec<Vec<u8>> {
         vec![
