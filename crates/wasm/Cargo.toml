@@ -1,0 +1,26 @@
+[package]
+name = "pc-wasm"
+description = "wasm-bindgen bridge exposing Trust Lab simulator, verifier, trust broker and offline bundle verifier to browser TypeScript"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+minicbor.workspace = true
+thiserror.workspace = true
+attest = { path = "../attest" }
+trust-broker = { path = "../trust-broker" }
+dev-nsm = { path = "../dev-nsm" }
+p384.workspace = true
+rand_chacha.workspace = true
+rand_core.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+getrandom = { version = "0.4", features = ["wasm_js"] }

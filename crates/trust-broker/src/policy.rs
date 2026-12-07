@@ -130,6 +130,13 @@ pub fn score_posture(claims: &PostureClaims) -> ScoreBreakdown {
 }
 
 pub fn evaluate_policy(cfg: &PolicyConfig, input: &PolicyInput) -> PolicyDecision {
+    let mut pd = evaluate_policy_inner(cfg, input);
+    let mut seen = std::collections::BTreeSet::new();
+    pd.reason_codes.retain(|c| seen.insert(c.clone()));
+    pd
+}
+
+fn evaluate_policy_inner(cfg: &PolicyConfig, input: &PolicyInput) -> PolicyDecision {
     let r1 = input.threat_model == ThreatModelMode::HonestButCuriousProvider;
     let trust_mode = if r1 {
         TRUST_MODE_CONTEXT_AWARE

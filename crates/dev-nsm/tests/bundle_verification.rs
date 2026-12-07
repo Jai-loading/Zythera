@@ -214,3 +214,42 @@ fn stale_tcb_and_excessive_ttl_rejected_in_bundle() {
         .iter()
         .any(|c| c.id == "key_ttl_bound" && !c.passed));
 }
+
+#[test]
+fn js_style_float_normalization_roundtrip_preserves_bundle_validity() {
+    let (nsm, qpol) = setup();
+    let b = make_bundle(&nsm, SCOPE_FULL_RAW, DECISION_RELEASE);
+    assert!(verify_bundle(&b, &qpol, None).valid);
+
+    // Simulate JavaScript JSON.stringify + JSON.parse: integral f64 values like 120000.0 become integer 120000
+    let serialized = serde_json::to_string(&b).unwrap();
+    let mut js_value: serde_json::Value = serde_json::from_str(&serialized).unwrap();
+    fn normalize_floats_to_int(v: &mut serde_json::Value) {
+        match v {
+            serde_json::Value::Number(n) if n.is_f64() => {
+                if let Some(f) = n.as_f64() {
+                    if f.fract() == 0.0 && f.is_finite() && f.abs() < 9e15 {
+                        *v = serde_json::json!(f as i64);
+                    }
+                }
+            }
+            serde_json::Value::Array(arr) => arr.iter_mut().for_each(normalize_floats_to_int),
+            serde_json::Value::Object(m) => m.values_mut().for_each(normalize_floats_to_int),
+            _ => {}
+        }
+    }
+    normalize_floats_to_int(&mut js_value);
+    let js_roundtrip_str = serde_json::to_string(&js_value).unwrap();
+    let r = verify_bundle_from_json(&js_roundtrip_str, &qpol, None);
+    assert!(
+        r.valid,
+        "JS number formatting roundtrip must remain VALID: {}",
+        r.summary
+    );
+
+    // Still catches actual value tampering after normalization
+    js_value["result_json"]["rows"][0]["salary"] = json!(424242);
+    assert!(
+        !verify_bundle_from_json(&serde_json::to_string(&js_value).unwrap(), &qpol, None).valid
+    );
+}
