@@ -41,8 +41,8 @@ pub fn build_security_graph(
         "ok"
     };
 
-    let pcr_short = if pcr0_hex.len() >= 12 {
-        format!("{}...", &pcr0_hex[..12])
+    let pcr_short = if pcr0_hex.len() >= 8 {
+        format!("{}…", &pcr0_hex[..8])
     } else {
         pcr0_hex.to_string()
     };
@@ -102,11 +102,11 @@ pub fn build_security_graph(
             id: "host".into(),
             label: "Parent Host VM (untrusted)".into(),
             subtitle: format!(
-                "kernel PCR1 measured | egress: {}",
+                "PCR1 measured · egress {}",
                 if claims.unencrypted_egress {
                     "open"
                 } else {
-                    "restricted"
+                    "closed"
                 }
             ),
             kind: "host".into(),
@@ -142,11 +142,7 @@ pub fn build_security_graph(
         GraphNode {
             id: "enclave".into(),
             label: "Nitro Enclave (TEE)".into(),
-            subtitle: format!(
-                "PCR0 {} | scope: {}",
-                pcr_short,
-                last_scope.unwrap_or("no key")
-            ),
+            subtitle: format!("{} · {}", pcr_short, last_scope.unwrap_or("no key")),
             kind: "enclave".into(),
             status: enclave_status.to_string(),
             x: 690.0,

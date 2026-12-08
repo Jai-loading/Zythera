@@ -1,0 +1,17 @@
+{
+  "name": "pc-wasm",
+  "type": "module",
+  "description": "wasm-bindgen bridge exposing Trust Lab simulator, verifier, trust broker and offline bundle verifier to browser TypeScript",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "pc_wasm_bg.wasm",
+    "pc_wasm.js",
+    "pc_wasm.d.ts"
+  ],
+  "main": "pc_wasm.js",
+  "types": "pc_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

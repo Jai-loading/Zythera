@@ -88,6 +88,7 @@ pub struct EnclaveView {
 pub struct VaultView {
     pub ciphertext_bytes: usize,
     pub ciphertext_hex_preview: String,
+    pub ciphertext_hex_full: String,
     pub dataset_rows: usize,
 }
 
