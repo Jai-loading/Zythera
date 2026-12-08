@@ -250,6 +250,7 @@ impl LabWorld {
             vault: VaultView {
                 ciphertext_bytes: self.vault_ct.len(),
                 ciphertext_hex_preview: format!("{vault_hex}..."),
+                ciphertext_hex_full: hex_encode(&self.vault_ct),
                 dataset_rows: 12,
             },
             focus_session_id: self.focus_session_id.clone(),

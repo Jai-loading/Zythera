@@ -99,6 +99,35 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | `crates/dev-nsm` | C1 (simulated) + posture emitter | Simulator Attester & posture source | Local NSM Root CA & independent Posture Root CA PKIs, NSM quote issuance, signed posture emitter, simulated enclave runtime (`EnclaveInstance`) enforcing scope, key revisions & local TTL |
 | `crates/cli` | C5 | Relying-party CLI | `pc-cli` offline bundle verifier, scenario runner, deterministic fixture generator (`fixtures/`) |
 
+## 3c. Interactive Trust Lab showcase (WASM + React — deployable to Vercel / Netlify)
+
+The **same Rust verifier, trust broker and simulator** used in `pc-cli` is compiled to WebAssembly (`crates/wasm`, `wasm-bindgen`) and runs **entirely inside the visitor's browser** — static site hosting only, zero backend needed.
+
+![Live Threat Lab](docs/images/trust-lab-clean.png)
+
+| Sealed Compute (AggregateOnly enforcement) | Offline Bundle Verifier |
+|---|---|
+| ![Sealed Compute](docs/images/sealed-compute-scoped.png) | ![Offline Verifier](docs/images/offline-verifier.png) |
+
+Live Wiz-style security graph on toxic-combination knobs:
+
+![Security Graph](docs/images/security-graph.png)
+
+### Run locally (Node 20+ only — prebuilt WASM is committed)
+
+```bash
+cd web
+npm ci
+npm run dev        # Vite dev server
+npm run build      # tsc --noEmit && vite build -> web/dist/ (static files)
+npm run preview    # serves production build on http://localhost:4173
+```
+
+- Compiled WASM artifacts (`web/src/wasm/pkg/pc_wasm_bg.wasm`, ~1.45 MB raw, ~556 KB gzip) are **committed** so Vercel/Netlify build containers only need Node.
+- Rebuild WASM after Rust changes: `wasm-pack build --release --target web --out-dir web/src/wasm/pkg crates/wasm` and `rm -f web/src/wasm/pkg/.gitignore` (wasm-pack writes `*` into `.gitignore` by default).
+- Six tabs: **Live Threat Lab** (18 presets + knobs + continuous sessions + trace), **Sealed Compute** (`AggregateOnly` vs `FullRaw`), **Offline Verifier** (drop/paste/sample bundles, live tamper buttons), **Security Graph & Model**, **Evaluation** (native measured results + live WASM benchmark), **Viva & Docs**.
+- Browser E2E test script (drives real Chrome/Edge, 0 page errors asserted, captures screenshots): `node scripts/e2e-browser.mjs` (requires `playwright-core` installed or `PLAYWRIGHT_CORE_PATH`).
+
 ---
 
 ## 4. Decisions log
@@ -129,6 +158,9 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | 2026-12-04 | Measured release results committed (`eval/benchmarks.json`, `docs/evaluation-results.md`) | Broker gate mean **4.49 ms** (p95 **4.82 ms**); full attest→release→compute→offline-verify mean **9.25 ms** (p95 **9.61 ms**); policy logic alone **0.161 µs**; hostile FullRaw block rate **25% (G0) -> 50% (G1) -> 100% (G2)** with **0%** benign FullRaw false denial on 3 benign scenarios |
 | 2026-12-07 | WASM bridge `crates/wasm` (`pc-wasm`, `wasm-bindgen`): pure-Rust `LabWorld` + JSON string boundary | Same verifier + broker + simulator runs natively (CLI) and inside browser WebAssembly; 71 native tests + Node `.wasm` execution verified |
 | 2026-12-07 | Bundle `result_json` consistency uses numeric semantic equality (`1945000` == `1945000.0`) | Real bug found by Node WASM roundtrip test: JS `JSON.stringify` drops `.0` on integral floats; semantic numeric comparison accepts JS-formatted bundles while still rejecting value tampering |
+| 2026-12-08 | Showcase frontend: Vite + React + TypeScript SPA loading `pc-wasm` (`--target web`) in browser | Pure static build (`web/dist/`) deployable to Vercel or Netlify with zero serverless functions; offline bundle verification runs client-side so privacy story is literal |
+| 2026-12-08 | Committed prebuilt WASM into `web/src/wasm/pkg/` (after removing wasm-pack `*` `.gitignore`) | Deploy build needs Node 20+ only (no rustup/wasm-pack on Vercel/Netlify); `assetsInlineLimit: 0` keeps `.wasm` as cacheable binary asset |
+| 2026-12-08 | Verified production build in headless Chrome via `scripts/e2e-browser.mjs` (not just Node WASM tests) | All 6 tabs exercised via real clicks, cross-tab bundle handoff, ScopeViolation + AggregateOnly flow, JS tamper rejection, live WASM benchmark — `pageErrors=0`, `consoleErrors=0`; screenshots committed |
 
 ---
 
@@ -147,6 +179,7 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | 9 | Negative-test suite (fail-closed) | ✅ done | — | `negative_fail_closed_suite.rs` (A1–A15 + 2 hostile-host cases) — 67 tests passing total; `docs/negative-tests.md` |
 | 10 | Evaluation: latency + detection benchmarks | ✅ done | — | `eval/benchmarks.json` + `docs/evaluation-results.md`: 300-iter release timings + 3-gate comparison (G0/G1/G2) |
 | 11 | Novelty / patent search confirmation | 🟡 preliminary done | — | `docs/novelty-notes.md`; full patent-DB search still open |
+| 12 | **Operator console / Trust Lab showcase (Phase 7 UI)** | 🟡 core views working | — | `web/` WASM + React app; 6 tabs live-tested in Chrome; deploy config polish next |
 
 ---
 
