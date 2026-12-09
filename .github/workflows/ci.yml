@@ -17,7 +17,33 @@ jobs:
         run: cargo fmt --all -- --check
       - name: cargo clippy
         run: cargo clippy --workspace --all-targets
-      - name: cargo test
+      - name: cargo test (native workspace)
         run: cargo test --workspace
-      - name: wasm32 build (attest)
-        run: cargo build --release -p attest --target wasm32-unknown-unknown
+      - name: cargo build (wasm32 target, pc-wasm)
+        run: cargo build --release -p pc-wasm --target wasm32-unknown-unknown
+
+  committed-wasm-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Uses committed prebuilt .wasm in web/src/wasm/pkg — no Rust toolchain needed
+      - name: smoke test committed WASM in Node
+        run: node scripts/smoke-wasm.mjs
+
+  web-static-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: npm ci and static build
+        run: npm ci && npm run build

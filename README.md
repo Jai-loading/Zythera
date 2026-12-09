@@ -128,6 +128,17 @@ npm run preview    # serves production build on http://localhost:4173
 - Six tabs: **Live Threat Lab** (18 presets + knobs + continuous sessions + trace), **Sealed Compute** (`AggregateOnly` vs `FullRaw`), **Offline Verifier** (drop/paste/sample bundles, live tamper buttons), **Security Graph & Model**, **Evaluation** (native measured results + live WASM benchmark), **Viva & Docs**.
 - Browser E2E test script (drives real Chrome/Edge, 0 page errors asserted, captures screenshots): `node scripts/e2e-browser.mjs` (requires `playwright-core` installed or `PLAYWRIGHT_CORE_PATH`).
 
+## 3d. Deploying the showcase to Vercel or Netlify
+
+Full guide in [`docs/deployment.md`](docs/deployment.md). Both platforms are configured at the repo root:
+
+| Target | Config files | How it works |
+|---|---|---|
+| **Netlify** | [`netlify.toml`](netlify.toml) | Root import auto-detects `base = "web"`, `npm ci && npm run build`, publish `dist`, Node 22, SPA redirects & WASM MIME headers |
+| **Vercel** | [`vercel.json`](vercel.json) and [`web/vercel.json`](web/vercel.json) | Use Root Directory `.` (root config builds `web/dist`) **or** Root Directory `web` (uses `web/vercel.json`) — pick one |
+
+Because compiled WASM is committed in `web/src/wasm/pkg/`, deployment builds require **Node 22 only** — no Rust toolchain on Vercel/Netlify, and no serverless functions or secrets (everything runs in the visitor's browser).
+
 ---
 
 ## 4. Decisions log
@@ -161,6 +172,8 @@ npm run preview    # serves production build on http://localhost:4173
 | 2026-12-08 | Showcase frontend: Vite + React + TypeScript SPA loading `pc-wasm` (`--target web`) in browser | Pure static build (`web/dist/`) deployable to Vercel or Netlify with zero serverless functions; offline bundle verification runs client-side so privacy story is literal |
 | 2026-12-08 | Committed prebuilt WASM into `web/src/wasm/pkg/` (after removing wasm-pack `*` `.gitignore`) | Deploy build needs Node 20+ only (no rustup/wasm-pack on Vercel/Netlify); `assetsInlineLimit: 0` keeps `.wasm` as cacheable binary asset |
 | 2026-12-08 | Verified production build in headless Chrome via `scripts/e2e-browser.mjs` (not just Node WASM tests) | All 6 tabs exercised via real clicks, cross-tab bundle handoff, ScopeViolation + AggregateOnly flow, JS tamper rejection, live WASM benchmark — `pageErrors=0`, `consoleErrors=0`; screenshots committed |
+| 2026-12-09 | Static-only Vercel/Netlify configs (`netlify.toml`, root + `web/vercel.json`), Node 22 pinned via `engines` and `NODE_VERSION` | Committed WASM + static `web/dist` means zero serverless cold starts or CORS issues; simple `/(.*)` rewrite uses Vercel filesystem-first precedence |
+| 2026-12-09 | Committed `scripts/smoke-wasm.mjs` (pure Node built-ins, 44 assertions) and `npm run test:wasm` / root `package.json` scripts | CI tests the committed `.wasm` binary in Node without installing Rust or npm packages; verified locally all 44 assertions pass |
 
 ---
 

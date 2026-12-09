@@ -1,0 +1,19 @@
+{
+  "name": "private-compute",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Thread A: context-aware continuous attestation trust broker and offline verifier (Rust core, CLI, WASM showcase)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "cargo test --workspace",
+    "test:wasm": "node scripts/smoke-wasm.mjs",
+    "dev": "npm --prefix web run dev",
+    "build:web": "npm --prefix web ci && npm --prefix web run build",
+    "preview:web": "npm --prefix web run preview",
+    "build:wasm": "bash scripts/build-wasm.sh",
+    "bench": "cargo run --release -p pc-cli -- bench --iterations 300 --out eval/benchmarks.json --md-out docs/evaluation-results.md"
+  }
+}
