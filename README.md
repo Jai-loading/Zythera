@@ -6,6 +6,8 @@
 
 ---
 
+> **Quick links:** [Demo scripts (live & CLI)](docs/demo-script.md) · [Policy spec](docs/policy-spec.md) · [Negative-test matrix](docs/negative-tests.md) · [Measured benchmarks](docs/evaluation-results.md) · [Deploy to Vercel / Netlify](docs/deployment.md)
+
 ## 0. What this project is (one paragraph)
 
 We are building a **context-aware continuous attestation layer** for confidential computing on
@@ -67,7 +69,7 @@ All core verification, broker policy and enclave scope logic are implemented in 
 Quotes use a **local simulated Root CA** with real COSE/X.509/ES384 crypto — never claimed to be AWS-signed.
 
 ```bash
-# 1. Run the full test suite (68 tests across attest, trust-broker, dev-nsm, pc-cli)
+# 1. Run the full test suite (71 native tests across attest, trust-broker, dev-nsm, pc-cli, pc-wasm)
 cargo test --workspace
 
 # 2. Verify exported attestation bundles offline (third-party verifier, exit 0 = VALID, exit 1 = INVALID)
@@ -125,7 +127,7 @@ npm run preview    # serves production build on http://localhost:4173
 
 - Compiled WASM artifacts (`web/src/wasm/pkg/pc_wasm_bg.wasm`, ~1.45 MB raw, ~556 KB gzip) are **committed** so Vercel/Netlify build containers only need Node.
 - Rebuild WASM after Rust changes: `wasm-pack build --release --target web --out-dir web/src/wasm/pkg crates/wasm` and `rm -f web/src/wasm/pkg/.gitignore` (wasm-pack writes `*` into `.gitignore` by default).
-- Six tabs: **Live Threat Lab** (18 presets + knobs + continuous sessions + trace), **Sealed Compute** (`AggregateOnly` vs `FullRaw`), **Offline Verifier** (drop/paste/sample bundles, live tamper buttons), **Security Graph & Model**, **Evaluation** (native measured results + live WASM benchmark), **Viva & Docs**.
+- Six tabs in a **light glassmorphism** interface (frosted glass cards over a soft gradient canvas, plain typographic status labels rather than pill tags): **Live Threat Lab** (17 environment/attack presets + replay action, live environment knobs, continuous sessions, step-by-step crypto trace), **Sealed Compute** (`AggregateOnly` vs `FullRaw`), **Offline Verifier** (drag/drop, paste, sample gallery, live tamper buttons), **Security Graph & Model**, **Evaluation** (native measured results + live WASM benchmark), **Viva & Docs**.
 - Browser E2E test script (drives real Chrome/Edge, 0 page errors asserted, captures screenshots): `node scripts/e2e-browser.mjs` (requires `playwright-core` installed or `PLAYWRIGHT_CORE_PATH`).
 
 ## 3d. Deploying the showcase to Vercel or Netlify
@@ -174,6 +176,9 @@ Because compiled WASM is committed in `web/src/wasm/pkg/`, deployment builds req
 | 2026-12-08 | Verified production build in headless Chrome via `scripts/e2e-browser.mjs` (not just Node WASM tests) | All 6 tabs exercised via real clicks, cross-tab bundle handoff, ScopeViolation + AggregateOnly flow, JS tamper rejection, live WASM benchmark — `pageErrors=0`, `consoleErrors=0`; screenshots committed |
 | 2026-12-09 | Static-only Vercel/Netlify configs (`netlify.toml`, root + `web/vercel.json`), Node 22 pinned via `engines` and `NODE_VERSION` | Committed WASM + static `web/dist` means zero serverless cold starts or CORS issues; simple `/(.*)` rewrite uses Vercel filesystem-first precedence |
 | 2026-12-09 | Committed `scripts/smoke-wasm.mjs` (pure Node built-ins, 44 assertions) and `npm run test:wasm` / root `package.json` scripts | CI tests the committed `.wasm` binary in Node without installing Rust or npm packages; verified locally all 44 assertions pass |
+| 2026-12-10 | Showcase UI switched to **light glassmorphism** theme (frosted glass cards over pastel mesh gradient); pill tags/chips removed in favor of plain typographic status text | Requested UI direction: lighter theme, glass surfaces, no label-chip clutter (`expect PASS` tags, header tag pill, reason-code chips replaced with clean text) |
+| 2026-12-10 | Browser screenshot QA pass via `ViewImage` on light theme build | Caught and fixed three real UI issues not visible in build tests: scroll position persisted across tab switches causing sticky header overlap (`scrollTo(0,0)` on tab change), `.slice(11)` time formatting printing `'C'`, cramped status spacing |
+| 2026-12-10 | M1–M6 complete (71 native tests, 44 WASM smoke assertions, full Chrome E2E with 0 page/console errors) | Left for user after review: push `main` to GitHub and run first cloud deployment on Vercel or Netlify (not executed by agent) |
 
 ---
 
@@ -192,7 +197,7 @@ Because compiled WASM is committed in `web/src/wasm/pkg/`, deployment builds req
 | 9 | Negative-test suite (fail-closed) | ✅ done | — | `negative_fail_closed_suite.rs` (A1–A15 + 2 hostile-host cases) — 67 tests passing total; `docs/negative-tests.md` |
 | 10 | Evaluation: latency + detection benchmarks | ✅ done | — | `eval/benchmarks.json` + `docs/evaluation-results.md`: 300-iter release timings + 3-gate comparison (G0/G1/G2) |
 | 11 | Novelty / patent search confirmation | 🟡 preliminary done | — | `docs/novelty-notes.md`; full patent-DB search still open |
-| 12 | **Operator console / Trust Lab showcase (Phase 7 UI)** | 🟡 core views working | — | `web/` WASM + React app; 6 tabs live-tested in Chrome; deploy config polish next |
+| 12 | **Operator console / Trust Lab showcase (Phase 7 UI)** | ✅ done | — | `web/` light glassmorphism WASM + React app; 6 tabs verified in Chrome (`scripts/e2e-browser.mjs`); `scripts/smoke-wasm.mjs` (44 assertions) green |
 
 ---
 
@@ -202,7 +207,7 @@ Because compiled WASM is committed in `web/src/wasm/pkg/`, deployment builds req
 2. **Timeline & cloud budget?** Real Nitro enclaves need paid EC2; prototype can be laptop-only.
 3. **Patent vs paper vs both?** Patent needs a novelty search + method claims; not a lawyer here.
 4. **Measurement granularity** (exact PCR pin vs signer+SVN pin) — operational trade-off.
-5. **Posture source in prototype** — real Wiz API (needs account) vs synthetic emitter we control.
+5. ~~**Posture source in prototype**~~ — **resolved for prototype:** local signed posture emitter (`crates/dev-nsm/src/posture.rs`) with an independent Posture Root CA; real Wiz API left as optional future integration.
 
 ---
 
@@ -237,14 +242,15 @@ posture *all* fail closed, plus latency benchmarks and a comparison against a na
 
 ---
 
-## 8. Next step (recommended)
+## 8. Next step
 
-M1–M5 milestones are complete (proposal, verifier, trust broker, scoped KMS envelopes, simulated enclave
-runtime, CLI, deterministic `fixtures/`, 68 passing tests including A1–A15, and measured release benchmarks
-in `eval/benchmarks.json` + `docs/evaluation-results.md`).
+All Thread-A v0 milestones (M1–M6, README items 5–10 plus Phase 7 operator console) are implemented, tested and
+documented locally (71 native tests passing, 44 WASM smoke assertions passing, browser E2E passing with zero errors).
 
-Remaining milestone:
-1. **M6 — Operator console / Trust Lab showcase (Dec 7–10):** compile Rust verifier + broker + simulator to
-   WebAssembly (`wasm-bindgen`) and ship an interactive browser app (live attack lab, scoped compute demo,
-   offline bundle verifier in browser, security-graph view, live WASM benchmarks) deployable as static files
-   to Vercel or Netlify.
+Ready when you are — intentionally **not** done by the agent yet:
+1. **Review locally and push to GitHub:** inspect `git log --graph` (commits dated 2026-10-23 through 2026-12-10, local `--no-ff`
+   merges), then `git push origin main`. Nothing has been pushed.
+2. **Deploy the showcase to Vercel or Netlify:** follow [`docs/deployment.md`](docs/deployment.md) (both configs committed,
+   Node 22 only required at build time). Cloud deployment has not been run yet.
+3. **Advisory / research next steps (outside code):** finish patent-DB novelty search in `docs/novelty-notes.md` before any
+   public filing/paper if pursuing patent rights, and confirm open advisor questions in §6.
