@@ -5,7 +5,7 @@ import { Card, CheckRow, Tag } from '../components/ui';
 import { downloadJson } from '../wasm/bridge';
 
 export function OfflineVerifier() {
-  const { api, snap, banner, setBanner, handoff } = useLab();
+  const { api, snap, setBanner, handoff } = useLab();
   const [samples, setSamples] = useState<SampleBundleItem[] | null>(null);
   const [text, setText] = useState('');
   const [label, setLabel] = useState('No bundle loaded');
@@ -147,13 +147,11 @@ export function OfflineVerifier() {
                   className={`sample-chip${activeSample === s.label ? ' active' : ''}`}
                   onClick={() => pickSample(s)}
                 >
-                  <div className="flex justify-between items-center gap-8 mb-8">
-                    <strong style={{ fontSize: 12 }}>{s.label}</strong>
-                    <Tag tone={res == null ? (s.expected_valid ? 'ok-soft' : 'neutral') : res ? 'ok' : 'danger'}>
-                      {res == null ? `expect ${s.expected_valid ? 'PASS' : 'FAIL'}` : res ? 'VALID' : 'INVALID'}
-                    </Tag>
-                  </div>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-0)', lineHeight: 1.35, marginBottom: 6 }}>{s.label}</div>
                   <div className="tiny muted">{s.description}</div>
+                  <div className="tiny mt-8" style={{ color: res == null ? 'var(--text-3)' : res ? 'var(--ok-text)' : 'var(--danger-text)', fontWeight: res == null ? 500 : 700 }}>
+                    {res == null ? (s.expected_valid ? 'Expected: passes offline check' : 'Expected: fails offline check') : `Last check: ${res ? 'VALID (matches)' : 'INVALID (matches)'}`}
+                  </div>
                 </button>
               );
             })}
@@ -257,7 +255,7 @@ export function OfflineVerifier() {
           <Card
             title="Third-party offline verification report"
             subtitle={label}
-            right={report ? <Tag tone={report.valid ? 'ok' : 'danger'}>{report.valid ? 'VALID [PASS]' : 'INVALID [FAIL]'}</Tag> : undefined}
+            right={report ? <strong className={`plain-tone ${report.valid ? 'tone-ok' : 'tone-danger'}`} style={{ fontSize: 13 }}>{report.valid ? 'Verification passed' : 'Verification failed'}</strong> : undefined}
           >
             {!report ? (
               <p className="muted">Select a sample bundle or drop a bundle JSON to run offline verification.</p>
@@ -268,8 +266,7 @@ export function OfflineVerifier() {
                     <strong style={{ fontSize: 18, color: report.valid ? 'var(--ok-text)' : 'var(--danger-text)' }}>
                       {report.valid ? '✓ BUNDLE VALID OFFLINE' : '✕ BUNDLE REJECTED'}
                     </strong>
-                    {report.scope && <Tag tone="neutral">scope: {report.scope}</Tag>}
-                    {report.trust_mode && <Tag tone={report.trust_mode === 'context-aware' ? 'ok-soft' : 'warn'}>mode: {report.trust_mode}</Tag>}
+                    <span className="small muted">Scope: <strong className="mono" style={{ color: 'var(--text-0)' }}>{report.scope ?? '—'}</strong> · Trust mode: <strong className="mono" style={{ color: report.trust_mode === 'context-aware' ? 'var(--ok-text)' : 'var(--warn-text)' }}>{report.trust_mode ?? '—'}</strong></span>
                   </div>
                   <div>{report.summary}</div>
                 </div>
@@ -311,7 +308,6 @@ export function OfflineVerifier() {
               </div>
             )}
           </Card>
-          {banner && null}
         </div>
       </div>
     </div>

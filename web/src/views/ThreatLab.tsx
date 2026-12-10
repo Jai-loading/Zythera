@@ -456,25 +456,22 @@ export function ThreatLab() {
                 <div className="decision-hero">
                   <ScoreGauge score={resp.trust_score} />
                   <div className="decision-main">
-                    <div className="badge-row">
-                      <ScopeBadge scope={resp.scope} />
-                      <Tag tone={resp.trust_mode === 'context-aware' ? 'ok-soft' : 'warn'} title="Assurance mode in which key was released">
-                        mode: {resp.trust_mode}
-                      </Tag>
-                      {resp.posture_used ? <Tag tone="neutral">posture used</Tag> : <Tag tone="warn">posture ignored</Tag>}
-                      {resp.down_scoped && <Tag tone="warn">down-scoped from FullRaw</Tag>}
-                      {resp.session_probation && <Tag tone="defer">session probation</Tag>}
+                    <div className="badge-row small muted">
+                      <span>Scope: <ScopeBadge scope={resp.scope} />{resp.scope ? ` (${resp.scope === 'FullRaw' ? 'raw records + aggregates' : 'aggregates only'})` : ''}</span>
+                      <span>· Trust mode: <span className="mono" style={{ color: resp.trust_mode === 'context-aware' ? 'var(--ok-text)' : 'var(--warn-text)', fontWeight: 650 }}>{resp.trust_mode}</span></span>
+                      <span>· Posture in decision: <strong style={{ color: 'var(--text-1)' }}>{resp.posture_used ? 'used' : 'ignored'}</strong></span>
                     </div>
+                    {(resp.down_scoped || resp.session_probation) && (
+                      <div className="tiny mt-8" style={{ color: 'var(--warn-text)', fontWeight: 650 }}>
+                        {resp.down_scoped ? 'Session down-scoped from FullRaw to AggregateOnly. ' : ''}{resp.session_probation ? `Probation hold (grace ticks left: ${resp.grace_ticks_remaining}).` : ''}
+                      </div>
+                    )}
                     <ul className="reasons-list">
                       {resp.reasons.map((r, i) => (
                         <li key={i}>{r}</li>
                       ))}
                     </ul>
-                    <div className="code-pills">
-                      {resp.reason_codes.map((c) => (
-                        <span key={c} className="code-pill">{c}</span>
-                      ))}
-                    </div>
+                    <div className="tiny muted mono mt-8">Codes: {resp.reason_codes.join(' · ')}</div>
                   </div>
                 </div>
 
@@ -575,7 +572,7 @@ export function ThreatLab() {
               <div className={`callout ${resp.posture_binding_check.passed ? 'callout-info' : 'callout-danger'} mb-12`} style={{ padding: '10px 12px' }}>
                 <div className="flex justify-between items-center wrap gap-8">
                   <strong className="small">Cross-domain evidence binding (A10 defense)</strong>
-                  <Tag tone={resp.posture_binding_check.passed ? 'ok' : 'danger'}>{resp.posture_binding_check.passed ? 'BOUND' : 'MISMATCH'}</Tag>
+                  <Tag tone={resp.posture_binding_check.passed ? 'ok' : 'danger'}>{resp.posture_binding_check.passed ? 'Bound' : 'Mismatch'}</Tag>
                 </div>
                 <div className="tiny mt-8">{resp.posture_binding_check.detail}</div>
                 <div className="tiny muted mt-8">

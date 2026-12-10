@@ -22,9 +22,15 @@ const TABS: { key: TabKey; label: string }[] = [
 function LogoSvg() {
   return (
     <svg className="brand-logo" viewBox="0 0 64 64" aria-hidden>
-      <rect width="64" height="64" rx="14" fill="#0d1528" stroke="rgba(56,189,248,0.35)" />
-      <path d="M32 10l18 8v13c0 12-8 20-18 23-10-3-18-11-18-23V18l18-8z" fill="none" stroke="#38bdf8" strokeWidth="3.6" />
-      <path d="M24 32l6 6 11-12" fill="none" stroke="#4ade80" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+      <defs>
+        <linearGradient id="glassLogoBg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#e0f2fe" />
+          <stop offset="100%" stopColor="#dbeafe" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="15" fill="url(#glassLogoBg)" stroke="rgba(2,132,199,0.3)" strokeWidth="1.5" />
+      <path d="M32 11l17 7.5v12c0 11-7.5 18.5-17 22-9.5-3.5-17-11-17-22v-12L32 11z" fill="rgba(255,255,255,0.65)" stroke="#0284c7" strokeWidth="3.4" />
+      <path d="M24.5 32l5.5 5.5L40 27.5" fill="none" stroke="#16a34a" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -50,11 +56,8 @@ function Shell() {
           <div className="brand">
             <LogoSvg />
             <div>
-              <div className="brand-title">
-                private_compute
-                <span className="tag tone-neutral">Thread A</span>
-              </div>
-              <div className="brand-sub">Context-Aware Continuous Attestation · Trust Broker & Offline Verifier</div>
+              <div className="brand-title">private_compute</div>
+              <div className="brand-sub">Thread A · Context-Aware Continuous Attestation · Trust Broker & Offline Verifier</div>
             </div>
           </div>
 
@@ -79,7 +82,7 @@ function Shell() {
 
         <nav className="nav-tabs" aria-label="Primary sections">
           {TABS.map((t) => (
-            <button key={t.key} type="button" className={`nav-tab${tab === t.key ? ' active' : ''}`} onClick={() => { setBanner(null); setTab(t.key); }}>
+            <button key={t.key} type="button" className={`nav-tab${tab === t.key ? ' active' : ''}`} onClick={() => { setBanner(null); setTab(t.key); window.scrollTo({ top: 0, left: 0 }); }}>
               {t.label}
             </button>
           ))}

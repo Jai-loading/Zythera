@@ -4,7 +4,7 @@
 > It is intentionally incomplete and will be revised as design decisions are settled and
 > code lands. Treat it as a living spec, not a finished report.
 >
-> Last updated: 2026-08-31 · See [`research_papers.md`](research_papers.md) for the literature base.
+> Last updated: 2026-08-31 · See [`research_papers.md`](../research_papers.md) for the literature base.
 
 ---
 
@@ -307,7 +307,7 @@ Each phase has an explicit **exit criterion** — a demonstrable artifact, not e
 ## 11. References
 
 Curated literature — foundational (solved, implementable) and open problems — including
-the enclave side-channel canon that motivates §7: [`research_papers.md`](research_papers.md).
+the enclave side-channel canon that motivates §7: [`research_papers.md`](../research_papers.md).
 
 ---
 
