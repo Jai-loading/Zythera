@@ -24,7 +24,7 @@ export function GraphAndThreatModel() {
           subtitle="Control plane reports posture honestly, but environment around enclave can be exploitable"
           className={isR1 ? 'active-card' : ''}
           accent={isR1 ? '#22c55e' : undefined}
-          right={<Tag tone={isR1 ? 'ok' : 'neutral'}>{isR1 ? 'ACTIVE REGIME' : 'INACTIVE'}</Tag>}
+          right={isR1 ? <span className="plain-tone tone-ok">Active regime</span> : undefined}
         >
           <p className="small muted" style={{ marginTop: 0 }}>
             Silicon/hardware quote root is trusted to report PCRs; control-plane posture is <strong>conditionally trusted</strong> when signed by the pinned posture root, fresh, and cryptographically bound to this enclave&apos;s <code>module_id</code> and <code>PCR3</code>.
@@ -43,7 +43,7 @@ export function GraphAndThreatModel() {
           title="R2 · Fully malicious provider (quote-only fallback)"
           subtitle="Cloud operator / control plane actively lies about environment posture"
           accent={!isR1 ? '#f59e0b' : undefined}
-          right={<Tag tone={!isR1 ? 'warn' : 'neutral'}>{!isR1 ? 'ACTIVE REGIME' : 'INACTIVE'}</Tag>}
+          right={!isR1 ? <span className="plain-tone tone-warn">Active regime</span> : undefined}
         >
           <p className="small muted" style={{ marginTop: 0 }}>
             When control plane is adversarial, posture tokens can be forged or suppressed to look clean. Trusting them would <em>worsen</em> security vs baseline. Broker explicitly drops posture weight and gates on enclave quote alone.
@@ -104,7 +104,7 @@ export function GraphAndThreatModel() {
                   <div key={p.id} className={`callout ${p.severity === 'critical' ? 'callout-danger' : 'callout-warn'} small mb-8`}>
                     <div className="flex justify-between items-center wrap gap-8 mb-8">
                       <strong>{p.name}</strong>
-                      <Tag tone={p.severity === 'critical' ? 'revoke' : 'warn'}>{p.severity}</Tag>
+                      <span className={`plain-tone ${p.severity === 'critical' ? 'tone-revoke' : 'tone-warn'}`}>{p.severity === 'critical' ? 'Critical severity' : 'High severity'}</span>
                     </div>
                     <div className="flex wrap gap-8 mb-8">
                       {p.hops.map((h, i) => (

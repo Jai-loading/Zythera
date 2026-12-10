@@ -47,7 +47,7 @@ export function Benchmarks() {
       <Card
         title="Measured native release benchmarks"
         subtitle={`${nativeBench.iterations_per_latency_test} iterations + ${nativeBench.warmup_iterations} warmup per series · ${nativeBench.profile_note.split('.')[0]}`}
-        right={<Tag tone="ok">REAL MEASURED — NOT HAND-ENTERED</Tag>}
+        right={<span className="small muted">Measured output of <code>pc-cli bench</code></span>}
       >
         <div className="callout callout-info small mb-12">{nativeBench.clock_semantics_note}</div>
         <div className="table-wrap">
@@ -78,7 +78,7 @@ export function Benchmarks() {
                     <td className="td-num">{(l.p99_us / 1000).toFixed(3)}</td>
                     <td>
                       <div className="factor-track" style={{ marginTop: 4 }}>
-                        <div className="factor-fill" style={{ width: `${Math.max(0.8, pct)}%`, background: l.component.includes('policy') ? '#38bdf8' : 'linear-gradient(90deg,#38bdf8,#818cf8)' }} />
+                        <div className="factor-fill" style={{ width: `${Math.max(0.8, pct)}%`, background: l.component.includes('policy') ? '#0284c7' : 'linear-gradient(90deg,#0ea5e9,#6366f1)' }} />
                       </div>
                     </td>
                   </tr>
@@ -97,7 +97,7 @@ export function Benchmarks() {
           <div className="check-list mb-12">
             {gSummary.map((g, idx) => {
               const pct = g.hostile_raw_key_block_rate * 100;
-              const col = idx === 0 ? '#94a3b8' : idx === 1 ? '#38bdf8' : '#22c55e';
+              const col = idx === 0 ? '#64748b' : idx === 1 ? '#0284c7' : '#16a34a';
               return (
                 <div key={g.gate} className="callout small">
                   <div className="flex justify-between items-center mb-8">
@@ -153,7 +153,7 @@ export function Benchmarks() {
         </Card>
       </div>
 
-      <Card title="Per-scenario gate outcomes" subtitle="LEAK = released FullRaw on a scenario labeled unsafe for raw access (bad). BLOCK = withheld FullRaw on that scenario.">
+      <Card title="Per-scenario gate outcomes" subtitle="Gate cells are colored green when they produce the expected FullRaw outcome on that scenario, red when they leak or withhold unexpectedly.">
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -169,8 +169,8 @@ export function Benchmarks() {
               {nativeBench.static_scenarios.map((s) => {
                 const labelGate = (released: boolean) => {
                   const isBad = released !== s.raw_key_should_be_released;
-                  const txt = released ? (s.raw_key_should_be_released ? 'FULLRAW (ok)' : 'FULLRAW (LEAK)') : 'blocked';
-                  return <Tag tone={isBad ? 'danger' : 'ok-soft'}>{txt}</Tag>;
+                  const txt = released ? 'Releases FullRaw' : 'Blocks FullRaw';
+                  return <span style={{ color: isBad ? 'var(--danger-text)' : 'var(--ok-text)', fontWeight: 650 }}>{txt}</span>;
                 };
                 return (
                   <tr key={s.scenario_id}>
@@ -178,13 +178,11 @@ export function Benchmarks() {
                       <div className="td-mono" style={{ color: 'var(--text-0)' }}>{s.scenario_id}</div>
                       <div className="tiny muted">{s.description}</div>
                     </td>
-                    <td>{s.raw_key_should_be_released ? <Tag tone="ok-soft">yes</Tag> : <Tag tone="neutral">no</Tag>}</td>
+                    <td><span className="small muted">{s.raw_key_should_be_released ? 'Yes' : 'No'}</span></td>
                     <td>{labelGate(s.g0_decision_fullraw_released)}</td>
                     <td>{labelGate(s.g1_decision_fullraw_released)}</td>
                     <td>
-                      <Tag tone={s.g2_fullraw_released === s.raw_key_should_be_released ? 'ok' : 'danger'}>
-                        {s.g2_decision}{s.g2_scope ? ` (${s.g2_scope})` : ''}
-                      </Tag>
+<span style={{ color: s.g2_fullraw_released === s.raw_key_should_be_released ? 'var(--ok-text)' : 'var(--danger-text)', fontWeight: 650 }}>{s.g2_decision}{s.g2_scope ? ` · ${s.g2_scope}` : ' · no key'}</span>
                     </td>
                   </tr>
                 );

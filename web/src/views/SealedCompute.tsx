@@ -186,7 +186,7 @@ export function SealedCompute() {
           <Card
             title="Enclave computation result"
             subtitle={last ? `${last.operation} on ${effectiveSid} · ${formatClockTime(last.snapshot.now_ms)}` : 'Run one of the two compute buttons above'}
-            right={last?.ok ? <Tag tone="ok">COMPUTED INSIDE ENCLAVE</Tag> : last ? <Tag tone="danger">{last.error_kind ?? 'DENIED'}</Tag> : undefined}
+            right={last?.ok ? <span className="plain-tone tone-ok">Computed inside enclave</span> : last ? <span className="plain-tone tone-danger">Blocked in enclave</span> : undefined}
           >
             {!last && (
               <div className="callout callout-info small">
@@ -308,8 +308,8 @@ export function SealedCompute() {
               title="Signed result attestation bundle"
               subtitle="Self-contained JSON any third party can verify offline without contacting the compute host"
               right={
-                <div className="flex items-center gap-8">
-                  {last.bundle_valid_offline && <Tag tone="ok">Offline check: VALID</Tag>}
+                <div className="flex items-center" style={{ whiteSpace: 'nowrap', gap: 14 }}>
+                  {last.bundle_valid_offline && <span className="plain-tone tone-ok">Offline verification passed</span>}
                   <DecisionBadge decision={bundle.decision} />
                 </div>
               }
@@ -319,8 +319,8 @@ export function SealedCompute() {
                 <div className="tiny muted">Trust mode: <strong className="td-mono" style={{ color: 'var(--text-0)' }}>{bundle.trust_mode}</strong></div>
                 <div className="tiny muted">Posture used: <strong className="td-mono" style={{ color: 'var(--text-0)' }}>{String(bundle.posture_used)}</strong></div>
                 <div className="tiny muted">Session: <span className="td-mono">{bundle.session_id}</span></div>
-                <div className="tiny muted">Key released: <span className="td-mono">{formatClockTime(bundle.key_released_at_ms).slice(11)}</span></div>
-                <div className="tiny muted">Key expires: <span className="td-mono">{formatClockTime(bundle.expires_at_ms).slice(11)}</span></div>
+                <div className="tiny muted">Key released: <span className="td-mono">{formatClockTime(bundle.key_released_at_ms).slice(0, 8)}</span></div>
+                <div className="tiny muted">Key expires: <span className="td-mono">{formatClockTime(bundle.expires_at_ms).slice(0, 8)}</span></div>
               </div>
               <HexBlock label="Result SHA-384 digest (signed in preimage)" hex={bundle.result_digest_sha384_hex} previewLen={96} />
               <HexBlock label="Enclave ECDSA signature over preimage (quote-certified public_key)" hex={bundle.enclave_signature_hex} previewLen={96} />

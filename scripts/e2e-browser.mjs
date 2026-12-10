@@ -71,6 +71,8 @@ page.on('pageerror', (e) => pageErrors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
 const shot = async (name) => {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(120);
   if (SCREENSHOT_DIR) await page.screenshot({ path: path.join(SCREENSHOT_DIR, name) });
 };
 
@@ -80,36 +82,36 @@ try {
   console.log('PASS: WASM module loaded and Live Threat Lab rendered');
 
   await page.getByRole('button', { name: /Clean baseline/ }).first().click();
-  await page.locator('.badge', { hasText: /^FullRaw$/ }).first().waitFor({ state: 'visible' });
+  await page.locator('.scope-text', { hasText: /^FullRaw$/ }).first().waitFor({ state: 'visible' });
   await shot('trust-lab-clean.png');
 
   await page.getByRole('button', { name: /^Toxic combination/ }).first().click();
-  await page.locator('.badge-big', { hasText: /^DEFER$/ }).waitFor({ state: 'visible' });
+  await page.locator('.decision-text-big', { hasText: /^DEFER$/ }).waitFor({ state: 'visible' });
 
   await page.getByRole('button', { name: /Wrong PCR0 binary/ }).first().click();
-  await page.locator('.badge-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
+  await page.locator('.decision-text-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
 
   await page.getByRole('button', { name: /Replay last exchange/ }).first().click();
-  await page.locator('.badge-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
+  await page.locator('.decision-text-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
 
   await page.getByRole('button', { name: /Cross-host splice/ }).first().click();
-  await page.locator('.badge-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
+  await page.locator('.decision-text-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
   await page.getByText('environment_binding_mismatch').first().waitFor({ state: 'visible' });
 
   await page.getByRole('button', { name: /R2 · Malicious CSP/ }).click();
   await page.getByRole('button', { name: /^Toxic combination/ }).first().click();
-  await page.locator('.badge-big', { hasText: /^RELEASE$/ }).first().waitFor({ state: 'visible' });
+  await page.locator('.decision-text-big', { hasText: /^RELEASE$/ }).first().waitFor({ state: 'visible' });
   await page.getByText('mode: quote-only-fallback').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: /R1 · Honest-but-curious CSP/ }).click();
   console.log('PASS: Presets (clean/toxic/PCR0/replay/splicing) and R2 quote-only fallback verified in browser');
 
   await page.getByRole('button', { name: /Public IP exposure/ }).first().click();
-  await page.locator('.badge-big', { hasText: /^RELEASE-SCOPED$/ }).waitFor({ state: 'visible' });
+  await page.locator('.decision-text-big', { hasText: /^RELEASE-SCOPED$/ }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: /Open Sealed Compute demo/ }).click();
   await page.getByRole('button', { name: /Decrypt & Export Raw Rows/ }).click();
   await page.getByText('Computation blocked inside enclave').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: /Compute Aggregate Stats/ }).click();
-  await page.getByText('Offline check: VALID').first().waitFor({ state: 'visible' });
+  await page.getByText('Offline verification passed').first().waitFor({ state: 'visible' });
   await page.getByText('Raw records redacted:').first().waitFor({ state: 'visible' });
   await shot('sealed-compute-scoped.png');
   console.log('PASS: Sealed Compute enforces AggregateOnly ScopeViolation on raw rows and signs valid aggregate bundles');

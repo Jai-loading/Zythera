@@ -2,25 +2,26 @@ import React, { useState } from 'react';
 import type { CheckResult } from '../types';
 import { decisionMeta } from '../utils/format';
 
+/** Clean typographic decision label with a small status dot — intentionally NOT a pill tag. */
 export function DecisionBadge({ decision, big = false }: { decision: string | null | undefined; big?: boolean }) {
   const m = decisionMeta(decision);
   return (
-    <span className={`badge tone-${m.tone}${big ? ' badge-big' : ''}`}>
-      <span className="badge-dot" />
+    <span className={`decision-text tone-${m.tone}${big ? ' decision-text-big' : ''}`}>
+      <span className="decision-dot" />
       {m.label}
     </span>
   );
 }
 
 export function ScopeBadge({ scope }: { scope: string | null | undefined }) {
-  if (!scope) return <span className="badge tone-muted">no-key</span>;
-  const cls = scope === 'FullRaw' ? 'tone-ok-soft' : 'tone-warn-soft';
-  return <span className={`badge ${cls}`}>{scope}</span>;
+  if (!scope) return <span className="scope-text tone-muted">No key</span>;
+  return <span className={`scope-text ${scope === 'FullRaw' ? 'tone-ok' : 'tone-warn'}`}>{scope}</span>;
 }
 
+/** Plain colored text label (kept for API compatibility; renders zero pill border/background). */
 export function Tag({ children, tone = 'neutral', title }: { children: React.ReactNode; tone?: string; title?: string }) {
   return (
-    <span className={`tag tone-${tone}`} title={title}>
+    <span className={`plain-tone tone-${tone}`} title={title}>
       {children}
     </span>
   );
@@ -80,11 +81,12 @@ export function ScoreGauge({ score, size = 132 }: { score: number | null | undef
   const c = 2 * Math.PI * r;
   const val = score == null ? 0 : Math.max(0, Math.min(100, score));
   const offset = c * (1 - val / 100);
-  const color = score == null ? '#64748b' : score >= 85 ? '#22c55e' : score >= 55 ? '#f59e0b' : '#ef4444';
+  const color = score == null ? '#94a3b8' : score >= 85 ? '#16a34a' : score >= 55 ? '#d97706' : '#dc2626';
+  const textColor = score == null ? '#64748b' : score >= 85 ? '#15803d' : score >= 55 ? '#b45309' : '#dc2626';
   return (
     <div className="gauge-wrap" style={{ width: size, height: size }}>
       <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1e293b" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(100,116,139,0.16)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -100,7 +102,7 @@ export function ScoreGauge({ score, size = 132 }: { score: number | null | undef
         />
       </svg>
       <div className="gauge-center">
-        <span className="gauge-value" style={{ color: score == null ? '#94a3b8' : color }}>
+        <span className="gauge-value" style={{ color: textColor }}>
           {score == null ? 'n/a' : Math.round(score)}
         </span>
         <span className="gauge-label">{score == null ? 'quote gate' : '/ 100'}</span>
@@ -119,7 +121,6 @@ export function HexBlock({ label, hex, previewLen = 160 }: { label: string; hex:
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard may be unavailable on non-HTTPS origins; expansion still lets user select
       setExpanded(true);
     }
   };
