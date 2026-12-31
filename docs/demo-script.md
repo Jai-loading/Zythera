@@ -82,15 +82,15 @@ npm run dev          # prints a local URL like http://localhost:5173
 cargo test --workspace
 
 # 2. Offline bundle verification — exit code 0 vs 1
-cargo run -p pc-cli -- verify-bundle --bundle fixtures/bundles/valid-aggregate-scoped.bundle.json --policy fixtures/policies/quote-policy.json
-cargo run -p pc-cli -- verify-bundle --bundle fixtures/bundles/invalid-tampered-scope.bundle.json --policy fixtures/policies/quote-policy.json; echo "exit=$?"
+cargo run -p zythera-cli -- verify-bundle --bundle fixtures/bundles/valid-aggregate-scoped.bundle.json --policy fixtures/policies/quote-policy.json
+cargo run -p zythera-cli -- verify-bundle --bundle fixtures/bundles/invalid-tampered-scope.bundle.json --policy fixtures/policies/quote-policy.json; echo "exit=$?"
 
 # 3. Show continuous down-scope and revoke end-to-end in one trace
-cargo run -p pc-cli -- scenario --name downscope-session
+cargo run -p zythera-cli -- scenario --name downscope-session
 
 # 4. Show replay vs splicing where crypto passes but policy refuses
-cargo run -p pc-cli -- scenario --name replay
-cargo run -p pc-cli -- scenario --name splice-posture
+cargo run -p zythera-cli -- scenario --name replay
+cargo run -p zythera-cli -- scenario --name splice-posture
 ```
 
-> Every number in `docs/evaluation-results.md` is generated from measured runs of `cargo run --release -p pc-cli -- bench`, not hand-entered.
+> Every number in `docs/evaluation-results.md` is generated from measured runs of `cargo run --release -p zythera-cli -- bench`, not hand-entered.

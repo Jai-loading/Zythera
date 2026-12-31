@@ -77,7 +77,7 @@ laptop-buildable, hardware-independent core that demonstrates and measures the m
 | C2 | Attestation library | Nitro-format CBOR `COSE_Sign1` document parser, normalized `Quote` struct; layout matches documented Nitro fields so real format verification is exercised | `crates/attest` |
 | C3 | Verification library | Offline verification: X.509 chain to a pinned root, ES384 (`P-384` + SHA-384) COSE signature, PCR pins, nonce & timestamp freshness, TCB floor, signed result bundles. Runs natively and in WebAssembly in the browser | `crates/attest` |
 | C4 | Attestation-gated KMS / Trust broker | Policy engine: hard fail-closed gates + composite context trust score; 5 decisions; ECDH (P-384) → HKDF-SHA384 → AES-256-GCM key envelope wrapping bound to enclave `public_key`; continuous sessions with revocation | `crates/trust-broker` |
-| C5 | Client SDK + CLI | Rust CLI (`pc-cli`) to generate fixtures, run scenarios, verify exported bundles offline from the command line, and run benchmarks | `crates/cli` |
+| C5 | Client SDK + CLI | Rust CLI (`zythera-cli`) to generate fixtures, run scenarios, verify exported bundles offline from the command line, and run benchmarks | `crates/cli` |
 | C6 | Reproducible build / measurement pipeline | **Out of scope for v0 code** beyond deterministic fixture generation from fixed seeds (`Cargo.lock` committed, deterministic CBOR signing). PCR0 pins are derived from explicit enclave image identifiers, not claimed to come from a Nix reproducible build of a real EIF. Stated as a limitation. | documented limitation |
 | C7 | Transparency log | Deferred (future work) | — |
 | — | Simulator-only NSM PKI + posture emitter | Local 3-tier X.509 PKI (`Root CA -> NSM Intermediate CA -> Enclave/NSM leaf cert`) and a separate posture signing key rooted at an independent `Posture Root CA`. **Real cryptography, simulated trust anchor.** | `crates/dev-nsm` |
@@ -148,7 +148,7 @@ Aligned with `docs/low-level.md` Step 1, with explicit verification roles:
 7. **Result attestation & offline verification.** Enclave signs
    `SHA384(result_bytes || job_id || quote_nonce || scope || timestamp)` with its attested ephemeral
    P-384 key — the exact `public_key` certified inside the COSE-signed quote (the same key serves
-   ECDH unsealing and ECDSA result signing). Any third party runs `pc-cli
+   ECDH unsealing and ECDSA result signing). Any third party runs `zythera-cli
    verify` or the browser's offline verifier on the exported JSON bundle: cert chain → COSE quote
    signature → PCR pins → freshness policy → result signature. No contact with the compute host.
 
@@ -194,7 +194,7 @@ security gain in the honest-but-curious regime and the honest limit in the malic
 | M1 — Proposal, threat model, claim sketch | Oct 23–24, 2026 | `docs/proposal.md`, `docs/threat-model.md`, `docs/patent-sketch.md`, `docs/novelty-notes.md` |
 | M2 — Pure-Rust crypto core (`attest` + `dev-nsm`) | Oct 27 – Nov 13, 2026 | X.509 chain + COSE_Sign1 ES384 verify, quote/posture parsing, result bundle verify; unit tests passing |
 | M3 — Trust broker + scoped KMS + sessions | Nov 16 – Nov 25, 2026 | 5 decisions, cross-bound posture check, ECDH/HKDF/AES-GCM envelopes, quote-only fallback, continuous revoke |
-| M4 — Negative-test suite & CLI | Nov 25 – Nov 30, 2026 | All negative vectors (replay, wrong PCR, stale TCB, toxic combo, splicing, forged posture, scope violation) fail closed; `pc-cli` works offline |
+| M4 — Negative-test suite & CLI | Nov 25 – Nov 30, 2026 | All negative vectors (replay, wrong PCR, stale TCB, toxic combo, splicing, forged posture, scope violation) fail closed; `zythera-cli` works offline |
 | M5 — Evaluation | Dec 2 – Dec 4, 2026 | Measured component/E2E latency percentiles and attack-detection comparison vs naive quote-only gate in `eval/benchmarks.json` and `docs/evaluation-results.md` |
 | M6 — Operator console & WASM showcase | Dec 7 – Dec 10, 2026 | Interactive browser lab, sealed-compute scope demo, offline bundle verifier, live WASM benchmarks, Vercel/Netlify static config |
 

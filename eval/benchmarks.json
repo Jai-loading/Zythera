@@ -12,18 +12,18 @@
       "description": "minicbor decode of Nitro attestation payload fields (no crypto)",
       "iterations": 300,
       "min_us": 0.5,
-      "mean_us": 0.578,
-      "p50_us": 0.6,
+      "mean_us": 0.524,
+      "p50_us": 0.5,
       "p95_us": 0.6,
       "p99_us": 0.6,
-      "max_us": 0.7
+      "max_us": 0.6
     },
     {
       "component": "cose_parse_structure",
       "description": "COSE_Sign1 array & protected header parsing + raw slice extraction",
       "iterations": 300,
       "min_us": 0.2,
-      "mean_us": 0.248,
+      "mean_us": 0.246,
       "p50_us": 0.2,
       "p95_us": 0.3,
       "p99_us": 0.3,
@@ -33,100 +33,100 @@
       "component": "es384_cose_signature_verify",
       "description": "Sig_structure construction + P-384 ECDSA SHA-384 verify (96-byte r||s)",
       "iterations": 300,
-      "min_us": 345.4,
-      "mean_us": 356.097,
-      "p50_us": 352.7,
-      "p95_us": 389.0,
-      "p99_us": 410.7,
-      "max_us": 423.8
+      "min_us": 343.9,
+      "mean_us": 361.913,
+      "p50_us": 354.3,
+      "p95_us": 407.5,
+      "p99_us": 463.6,
+      "max_us": 475.8
     },
     {
       "component": "x509_chain_verify",
       "description": "X.509 chain walk + link ES384 verifies + validity/CA checks to pinned root",
       "iterations": 300,
-      "min_us": 1477.8,
-      "mean_us": 1526.548,
-      "p50_us": 1497.1,
-      "p95_us": 1700.3,
-      "p99_us": 1781.6,
-      "max_us": 1896.5
+      "min_us": 1446.5,
+      "mean_us": 1534.677,
+      "p50_us": 1493.8,
+      "p95_us": 1742.4,
+      "p99_us": 1946.8,
+      "max_us": 2273.4
     },
     {
       "component": "quote_verify_full",
       "description": "Full verify_quote (all chain, signature, nonce, timestamp, PCR, TCB checks)",
       "iterations": 300,
-      "min_us": 1835.0,
-      "mean_us": 1890.323,
-      "p50_us": 1861.3,
-      "p95_us": 2056.4,
-      "p99_us": 2188.7,
-      "max_us": 2450.5
+      "min_us": 1799.5,
+      "mean_us": 1893.097,
+      "p50_us": 1858.9,
+      "p95_us": 2103.1,
+      "p99_us": 2211.6,
+      "max_us": 2388.0
     },
     {
       "component": "posture_verify_full",
       "description": "Full verify_posture (COSE ES384, X.509 chain to posture root, issuer, TTL)",
       "iterations": 300,
-      "min_us": 1824.2,
-      "mean_us": 1885.648,
-      "p50_us": 1850.6,
-      "p95_us": 2067.5,
-      "p99_us": 2136.6,
-      "max_us": 2211.9
+      "min_us": 1801.3,
+      "mean_us": 1908.79,
+      "p50_us": 1871.6,
+      "p95_us": 2132.2,
+      "p99_us": 2262.9,
+      "max_us": 2602.1
     },
     {
       "component": "policy_evaluate_only",
       "description": "evaluate_policy on pre-verified reports (hard gates + score composition only)",
       "iterations": 300,
-      "min_us": 0.1,
-      "mean_us": 0.161,
-      "p50_us": 0.2,
-      "p95_us": 0.2,
-      "p99_us": 0.2,
-      "max_us": 0.2
+      "min_us": 0.2,
+      "mean_us": 0.268,
+      "p50_us": 0.3,
+      "p95_us": 0.3,
+      "p99_us": 0.3,
+      "max_us": 0.4
     },
     {
       "component": "key_envelope_wrap",
       "description": "ECDH-P384 ephemeral + HKDF-SHA384 + AES-256-GCM wrap of scoped key envelope",
       "iterations": 300,
-      "min_us": 968.4,
-      "mean_us": 999.812,
-      "p50_us": 982.9,
-      "p95_us": 1083.5,
-      "p99_us": 1209.5,
-      "max_us": 1249.6
+      "min_us": 992.2,
+      "mean_us": 1045.918,
+      "p50_us": 1023.5,
+      "p95_us": 1155.9,
+      "p99_us": 1361.2,
+      "max_us": 1778.8
     },
     {
       "component": "enclave_key_unseal",
       "description": "Enclave-side ECDH + HKDF + AES-GCM authenticated unseal",
       "iterations": 300,
-      "min_us": 648.8,
-      "mean_us": 668.004,
-      "p50_us": 656.6,
-      "p95_us": 728.3,
-      "p99_us": 825.0,
-      "max_us": 1038.8
+      "min_us": 648.6,
+      "mean_us": 679.617,
+      "p50_us": 667.3,
+      "p95_us": 756.0,
+      "p99_us": 810.2,
+      "max_us": 1027.3
     },
     {
       "component": "broker_request_key_release",
       "description": "Timed TrustBroker::request_key_release only (quote verify + posture verify + policy + ECDH/AES wrap; challenge & quotes pre-issued outside timer)",
       "iterations": 300,
-      "min_us": 4344.4,
-      "mean_us": 4488.106,
-      "p50_us": 4426.3,
-      "p95_us": 4822.9,
-      "p99_us": 4933.3,
-      "max_us": 5024.9
+      "min_us": 4283.5,
+      "mean_us": 4515.407,
+      "p50_us": 4469.4,
+      "p95_us": 4824.5,
+      "p99_us": 4994.0,
+      "max_us": 5363.6
     },
     {
       "component": "end_to_end_attest_release_compute_verify",
       "description": "Full lifecycle: challenge + NSM quote + posture sign + request_key_release + enclave unseal + aggregate compute + ECDSA result sign + offline verify",
       "iterations": 300,
-      "min_us": 8976.0,
-      "mean_us": 9250.807,
-      "p50_us": 9209.4,
-      "p95_us": 9611.8,
-      "p99_us": 9801.8,
-      "max_us": 9973.5
+      "min_us": 8863.5,
+      "mean_us": 9393.273,
+      "p50_us": 9327.7,
+      "p95_us": 9927.9,
+      "p99_us": 10437.7,
+      "max_us": 13186.4
     }
   ],
   "gate_definitions": [
@@ -185,7 +185,6 @@
       "g2_fullraw_released": false,
       "g2_reason_codes": [
         "quote_hard_gate_failed",
-        "quote_hard_gate_failed",
         "quote_check_failed:pcr0_pin"
       ]
     },
@@ -200,7 +199,6 @@
       "g2_fullraw_released": false,
       "g2_reason_codes": [
         "quote_hard_gate_failed",
-        "quote_hard_gate_failed",
         "quote_check_failed:tcb_floor"
       ]
     },
@@ -214,7 +212,6 @@
       "g2_scope": null,
       "g2_fullraw_released": false,
       "g2_reason_codes": [
-        "stale_tcb",
         "stale_tcb"
       ]
     },
@@ -228,7 +225,6 @@
       "g2_scope": null,
       "g2_fullraw_released": false,
       "g2_reason_codes": [
-        "quote_hard_gate_failed",
         "quote_hard_gate_failed",
         "quote_check_failed:timestamp_freshness"
       ]
@@ -244,7 +240,6 @@
       "g2_fullraw_released": false,
       "g2_reason_codes": [
         "quote_hard_gate_failed",
-        "quote_hard_gate_failed",
         "quote_check_failed:cert_chain_linkage"
       ]
     },
@@ -259,7 +254,6 @@
       "g2_fullraw_released": false,
       "g2_reason_codes": [
         "quote_hard_gate_failed",
-        "quote_hard_gate_failed",
         "quote_check_failed:cose_es384_signature"
       ]
     },
@@ -273,7 +267,6 @@
       "g2_scope": null,
       "g2_fullraw_released": false,
       "g2_reason_codes": [
-        "context_score_below_scoped",
         "context_score_below_scoped"
       ]
     },
@@ -300,7 +293,6 @@
       "g2_scope": null,
       "g2_fullraw_released": false,
       "g2_reason_codes": [
-        "context_score_below_scoped",
         "context_score_below_scoped"
       ]
     },
@@ -314,7 +306,6 @@
       "g2_scope": null,
       "g2_fullraw_released": false,
       "g2_reason_codes": [
-        "environment_binding_mismatch",
         "environment_binding_mismatch"
       ]
     },
@@ -328,7 +319,6 @@
       "g2_scope": null,
       "g2_fullraw_released": false,
       "g2_reason_codes": [
-        "stale_posture",
         "stale_posture"
       ]
     },
@@ -342,7 +332,6 @@
       "g2_scope": null,
       "g2_fullraw_released": false,
       "g2_reason_codes": [
-        "nonce_replay_or_unissued",
         "nonce_replay_or_unissued"
       ]
     }

@@ -143,12 +143,12 @@ On `release` or `release-scoped`:
    host substituting its own public key invalidates the COSE signature (attack A14).
 4. `wrap_key = HKDF-SHA384(ikm=shared, salt=nonce, info=wrap_info)` (32 bytes) where `wrap_info` binds ONLY
    values both sides know **before** decryption:
-   `wrap_info = "private-compute/key-wrap/v1\0" || lp(session_id) || enclave_public_key_sec1`
+   `wrap_info = "zythera/key-wrap/v1\0" || lp(session_id) || enclave_public_key_sec1`
    (`lp(x) = u32le(len(x)) || x`). *(Spec clarification 2026-11-18: scope/expiry cannot sit inside KDF info
    because recipient must derive `wrap_key` prior to decrypting; scope integrity comes from AEAD tag below.)*
 5. `envelope_plaintext = JSON { "dek_hex", "scope", "issued_at_ms", "expires_at_ms", "session_id", "job_id" }`.
 6. `ciphertext = AES-256-GCM(wrap_key, nonce12).encrypt(Payload { msg: envelope_plaintext, aad: aad(job_id) })`
-   with `aad(job_id) = "private-compute/key-wrap-aad/v1\0" || lp(job_id)` and 12-byte random nonce from broker RNG.
+   with `aad(job_id) = "zythera/key-wrap-aad/v1\0" || lp(job_id)` and 12-byte random nonce from broker RNG.
    GCM tag verification runs **before** plaintext is returned: altering scope/expiry inside ciphertext or
    passing wrong `job_id` AAD yields `DecryptionFailed`.
 7. Envelope wire format `WrappedKeyEnvelope { eph_public_key_hex, nonce_hex, ciphertext_hex, scope_label_untrusted }`.

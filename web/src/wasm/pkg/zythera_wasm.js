@@ -1,4 +1,4 @@
-/* @ts-self-types="./pc_wasm.d.ts" */
+/* @ts-self-types="./zythera_wasm.d.ts" */
 
 export class WasmTrustLab {
     __destroy_into_raw() {
@@ -313,7 +313,7 @@ function __wbg_get_imports() {
     };
     return {
         __proto__: null,
-        "./pc_wasm_bg.js": import0,
+        "./zythera_wasm_bg.js": import0,
     };
 }
 
@@ -510,7 +510,7 @@ async function __wbg_init_once(module_or_path) {
     }
 
     if (module_or_path === undefined) {
-        module_or_path = new URL('pc_wasm_bg.wasm', import.meta.url);
+        module_or_path = new URL('zythera_wasm_bg.wasm', import.meta.url);
     }
     const imports = __wbg_get_imports();
 

@@ -592,41 +592,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pc-cli"
-version = "0.1.0"
-dependencies = [
- "attest",
- "dev-nsm",
- "p384",
- "rand_chacha",
- "rand_core",
- "serde",
- "serde_json",
- "thiserror",
- "trust-broker",
- "zeroize",
-]
-
-[[package]]
-name = "pc-wasm"
-version = "0.1.0"
-dependencies = [
- "attest",
- "dev-nsm",
- "getrandom",
- "js-sys",
- "minicbor",
- "p384",
- "rand_chacha",
- "rand_core",
- "serde",
- "serde_json",
- "thiserror",
- "trust-broker",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "pem-rfc7468"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1175,3 +1140,38 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zythera-cli"
+version = "0.1.0"
+dependencies = [
+ "attest",
+ "dev-nsm",
+ "p384",
+ "rand_chacha",
+ "rand_core",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "trust-broker",
+ "zeroize",
+]
+
+[[package]]
+name = "zythera-wasm"
+version = "0.1.0"
+dependencies = [
+ "attest",
+ "dev-nsm",
+ "getrandom",
+ "js-sys",
+ "minicbor",
+ "p384",
+ "rand_chacha",
+ "rand_core",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "trust-broker",
+ "wasm-bindgen",
+]

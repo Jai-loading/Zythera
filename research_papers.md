@@ -1,4 +1,4 @@
-# Research Papers — Private Compute Project
+# Research Papers — Zythera Project
 
 Curated literature for the confidential-computing verification layer ("ChipOath").
 Split into **foundational / solved** (the science exists — implement it) and **open problems**

@@ -81,7 +81,7 @@ function Shell() {
           <div className="brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
             <LogoSvg />
             <div>
-              <div className="brand-title">private_compute</div>
+              <div className="brand-title">Zythera</div>
               <div className="brand-sub">Thread A · Context-aware key release</div>
             </div>
           </div>
@@ -137,10 +137,10 @@ function Shell() {
       </main>
 
       <footer className="footer">
-        <span>private_compute · Thread A · RATS RFC 9334 / COSE_Sign1 RFC 9052</span>
+        <span>Zythera · Thread A · RATS RFC 9334 / COSE_Sign1 RFC 9052</span>
         <span className="flex items-center gap-8 wrap">
           <button type="button" className="link-btn" onClick={() => navigate('/viva')}>Presentation notes & docs (/viva)</button>
-          <a href="https://github.com/Jai-loading/private_compute" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/Jai-loading/Zythera" target="_blank" rel="noreferrer">GitHub</a>
         </span>
       </footer>
     </>

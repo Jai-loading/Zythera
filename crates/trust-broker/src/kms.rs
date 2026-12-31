@@ -132,7 +132,7 @@ fn derive_wrap_key(
     enclave_pubkey_sec1: &[u8],
 ) -> Result<[u8; 32], KmsError> {
     let mut info = Vec::with_capacity(64 + session_id.len() + enclave_pubkey_sec1.len());
-    info.extend_from_slice(b"private-compute/key-wrap/v1\0");
+    info.extend_from_slice(b"zythera/key-wrap/v1\0");
     lp(&mut info, session_id.as_bytes());
     lp(&mut info, enclave_pubkey_sec1);
     let hk = Hkdf::<sha2::Sha384>::new(Some(challenge_nonce), shared_x);
@@ -143,7 +143,7 @@ fn derive_wrap_key(
 }
 
 fn aad_bytes(job_id: &str) -> Vec<u8> {
-    let mut aad = b"private-compute/key-wrap-aad/v1\0".to_vec();
+    let mut aad = b"zythera/key-wrap-aad/v1\0".to_vec();
     lp(&mut aad, job_id.as_bytes());
     aad
 }

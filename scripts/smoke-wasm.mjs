@@ -12,8 +12,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PKG = path.resolve(__dirname, '..', 'web', 'src', 'wasm', 'pkg');
-const jsPath = path.join(PKG, 'pc_wasm.js');
-const wasmPath = path.join(PKG, 'pc_wasm_bg.wasm');
+const jsPath = path.join(PKG, 'zythera_wasm.js');
+const wasmPath = path.join(PKG, 'zythera_wasm_bg.wasm');
 
 if (!fs.existsSync(jsPath) || !fs.existsSync(wasmPath)) {
   console.error('Missing compiled WASM artifacts in web/src/wasm/pkg. Run bash scripts/build-wasm.sh first.');

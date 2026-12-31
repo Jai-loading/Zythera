@@ -1,4 +1,4 @@
-//! # pc-wasm — wasm-bindgen bridge to the Thread-A Trust Lab
+//! # zythera-wasm — wasm-bindgen bridge to the Thread-A Trust Lab
 //!
 //! Exposes `WasmTrustLab` to TypeScript. Complex payloads cross the boundary as JSON strings
 //! (inspectable in DevTools, zero serde-wasm-bindgen surprises). All heavy logic lives in `LabWorld`,

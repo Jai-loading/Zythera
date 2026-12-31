@@ -152,14 +152,10 @@ pub fn generate_pki(
         Time::from_str(not_after).expect("valid not_after ISO time"),
     );
 
-    let root_name =
-        Name::from_str(&format!("CN={root_cn},O=PrivateCompute Prototype PKI")).unwrap();
-    let int_name = Name::from_str(&format!(
-        "CN={intermediate_cn},O=PrivateCompute Prototype PKI"
-    ))
-    .unwrap();
-    let leaf_name =
-        Name::from_str(&format!("CN={leaf_cn},O=PrivateCompute Prototype PKI")).unwrap();
+    let root_name = Name::from_str(&format!("CN={root_cn},O=Zythera Prototype PKI")).unwrap();
+    let int_name =
+        Name::from_str(&format!("CN={intermediate_cn},O=Zythera Prototype PKI")).unwrap();
+    let leaf_name = Name::from_str(&format!("CN={leaf_cn},O=Zythera Prototype PKI")).unwrap();
 
     let root_der = build_signed_cert(
         DevProfile {
@@ -235,8 +231,7 @@ pub fn issue_extra_leaf(
         Time::from_str(not_before).expect("valid ISO not_before"),
         Time::from_str(not_after).expect("valid ISO not_after"),
     );
-    let subject_name =
-        Name::from_str(&format!("CN={leaf_cn},O=PrivateCompute Prototype PKI")).unwrap();
+    let subject_name = Name::from_str(&format!("CN={leaf_cn},O=Zythera Prototype PKI")).unwrap();
     // Recover issuer Name string from intermediate cert DER via x509-cert decoding
     let int_cert = x509_cert::Certificate::from_der(&pki.intermediate.cert_der)
         .expect("parse intermediate DER");

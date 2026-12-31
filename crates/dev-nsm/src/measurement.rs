@@ -11,7 +11,7 @@ pub const PCR3_IAM_ROLE: u32 = 3;
 /// Domain-separated measurement hash for prototype image/kernel/role labels.
 pub fn hash_measurement(domain: &str, label: &str) -> [u8; 48] {
     let mut buf = Vec::with_capacity(domain.len() + label.len() + 32);
-    buf.extend_from_slice(b"private-compute/measurement/v1\0");
+    buf.extend_from_slice(b"zythera/measurement/v1\0");
     buf.extend_from_slice(domain.as_bytes());
     buf.push(0);
     buf.extend_from_slice(label.as_bytes());

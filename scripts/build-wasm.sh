@@ -12,4 +12,4 @@ fi
 (cd crates/wasm && wasm-pack build --release --target web --out-dir ../../web/src/wasm/pkg)
 rm -f web/src/wasm/pkg/.gitignore
 echo "Built web/src/wasm/pkg (removed pkg/.gitignore so binary WASM is trackable by git)."
-ls -lh web/src/wasm/pkg/pc_wasm_bg.wasm
+ls -lh web/src/wasm/pkg/zythera_wasm_bg.wasm

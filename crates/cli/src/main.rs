@@ -1,27 +1,27 @@
 use attest::bundle::verify_bundle_from_json;
-use pc_cli::fixtures::{generate_fixtures, policy_from_file};
-use pc_cli::scenarios::{run_scenario, SCENARIO_NAMES};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use zythera_cli::fixtures::{generate_fixtures, policy_from_file};
+use zythera_cli::scenarios::{run_scenario, SCENARIO_NAMES};
 
-const USAGE: &str = r#"pc-cli — private_compute verification and simulation CLI (C5)
+const USAGE: &str = r#"zythera-cli — Zythera verification and simulation CLI (C5)
 
 USAGE:
-  pc-cli verify-bundle --bundle <path.json> --policy <policy.json> [--at-now <ms>] [--json]
-  pc-cli fixtures --out <dir>
-  pc-cli scenario --name <scenario> [--json]
-  pc-cli bench [--iterations <N>] [--out <json>] [--md-out <md>]
-  pc-cli help
+  zythera-cli verify-bundle --bundle <path.json> --policy <policy.json> [--at-now <ms>] [--json]
+  zythera-cli fixtures --out <dir>
+  zythera-cli scenario --name <scenario> [--json]
+  zythera-cli bench [--iterations <N>] [--out <json>] [--md-out <md>]
+  zythera-cli help
 
 NOTES:
   * All simulator quotes use a local prototype NSM root, never AWS hardware roots.
   * verify-bundle exit codes: 0 = VALID offline, 1 = verification FAILED, 2 = usage/IO error.
 
 EXAMPLES:
-  cargo run -p pc-cli -- verify-bundle --bundle fixtures/bundles/valid-full-raw.bundle.json --policy fixtures/policies/quote-policy.json
-  cargo run -p pc-cli -- verify-bundle --bundle fixtures/bundles/invalid-tampered-scope.bundle.json --policy fixtures/policies/quote-policy.json
-  cargo run -p pc-cli -- scenario --name downscope-session
-  pc-cli scenario --name downscope-session
+  cargo run -p zythera-cli -- verify-bundle --bundle fixtures/bundles/valid-full-raw.bundle.json --policy fixtures/policies/quote-policy.json
+  cargo run -p zythera-cli -- verify-bundle --bundle fixtures/bundles/invalid-tampered-scope.bundle.json --policy fixtures/policies/quote-policy.json
+  cargo run -p zythera-cli -- scenario --name downscope-session
+  zythera-cli scenario --name downscope-session
 
 AVAILABLE SCENARIOS:
 "#;
@@ -195,14 +195,14 @@ fn cmd_bench(args: &[String]) -> ExitCode {
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or(200);
     if cfg!(debug_assertions) {
-        eprintln!("WARNING: running DEBUG build. Latency numbers are unoptimized and not publication-grade. Re-run with `cargo run --release -p pc-cli -- bench ...`.");
+        eprintln!("WARNING: running DEBUG build. Latency numbers are unoptimized and not publication-grade. Re-run with `cargo run --release -p zythera-cli -- bench ...`.");
     }
     let out_json = flag_value(args, "--out").unwrap_or_else(|| "eval/benchmarks.json".to_string());
     let out_md =
         flag_value(args, "--md-out").unwrap_or_else(|| "docs/evaluation-results.md".to_string());
 
     println!("Running evaluation harness (iterations={iterations}) ...");
-    let rep = pc_cli::eval::run_evaluation(iterations);
+    let rep = zythera_cli::eval::run_evaluation(iterations);
     if let Some(parent) = std::path::Path::new(&out_json).parent() {
         if let Err(e) = std::fs::create_dir_all(parent) {
             eprintln!("cannot create {}: {e}", parent.display());
@@ -219,7 +219,7 @@ fn cmd_bench(args: &[String]) -> ExitCode {
     if let Some(parent) = std::path::Path::new(&out_md).parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Err(e) = std::fs::write(&out_md, pc_cli::eval::render_markdown(&rep)) {
+    if let Err(e) = std::fs::write(&out_md, zythera_cli::eval::render_markdown(&rep)) {
         eprintln!("cannot write {out_md}: {e}");
         return ExitCode::from(2);
     }

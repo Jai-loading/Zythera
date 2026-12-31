@@ -240,13 +240,13 @@ export function OfflineVerifier() {
 
             <details className="trace-group mt-12"><summary><span>Verify from terminal (identical Rust code)</span></summary><div className="trace-body">
             <div className="code-box" style={{ whiteSpace: 'pre-wrap', fontSize: 11 }}>
-{`cargo run -p pc-cli -- verify-bundle \\
+{`cargo run -p zythera-cli -- verify-bundle \\
   --bundle fixtures/bundles/valid-full-raw.bundle.json \\
   --policy fixtures/policies/quote-policy.json
 
 # Exit code 0 = VALID, exit code 1 = INVALID`}
             </div>
-            <p className="tiny muted">Committed sample bundles live in <code>fixtures/bundles/</code> in this repo — downloadable from GitHub and verifiable in this tab or via <code>pc-cli</code>.</p>
+            <p className="tiny muted">Committed sample bundles live in <code>fixtures/bundles/</code> in this repo — downloadable from GitHub and verifiable in this tab or via <code>zythera-cli</code>.</p>
             </div></details>
           </Card>
         </div>

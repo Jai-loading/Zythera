@@ -850,7 +850,7 @@ pub fn run_evaluation(iterations: usize) -> EvalReport {
 pub fn render_markdown(rep: &EvalReport) -> String {
     let mut md = String::new();
     md.push_str("# Evaluation Results — Latency & Detection Benchmarks (Thread A)\n\n");
-    md.push_str("> Generated directly from measured data by `cargo run --release -p pc-cli -- bench --iterations ");
+    md.push_str("> Generated directly from measured data by `cargo run --release -p zythera-cli -- bench --iterations ");
     md.push_str(&format!("{}", rep.iterations_per_latency_test));
     md.push_str(" --out eval/benchmarks.json --md-out docs/evaluation-results.md`.\n");
     md.push_str("> Every number in the tables below is read programmatically from `eval/benchmarks.json` — never hand-entered.\n\n");

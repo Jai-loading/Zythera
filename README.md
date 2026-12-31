@@ -1,4 +1,4 @@
-# private_compute — Living Project Doc & Progress Tracker
+# Zythera — Living Project Doc & Progress Tracker
 
 > Evolved from the original `ChipOath` design spec (Phase −1, README-only) into a scoped
 > **degree major-project research build**. This repo is now the working notebook: decisions,
@@ -69,27 +69,27 @@ All core verification, broker policy and enclave scope logic are implemented in 
 Quotes use a **local simulated Root CA** with real COSE/X.509/ES384 crypto — never claimed to be AWS-signed.
 
 ```bash
-# 1. Run the full test suite (71 native tests across attest, trust-broker, dev-nsm, pc-cli, pc-wasm)
+# 1. Run the full test suite (71 native tests across attest, trust-broker, dev-nsm, zythera-cli, zythera-wasm)
 cargo test --workspace
 
 # 2. Verify exported attestation bundles offline (third-party verifier, exit 0 = VALID, exit 1 = INVALID)
-cargo run -p pc-cli -- verify-bundle \
+cargo run -p zythera-cli -- verify-bundle \
   --bundle fixtures/bundles/valid-aggregate-scoped.bundle.json \
   --policy fixtures/policies/quote-policy.json
 
-cargo run -p pc-cli -- verify-bundle \
+cargo run -p zythera-cli -- verify-bundle \
   --bundle fixtures/bundles/invalid-tampered-scope.bundle.json \
   --policy fixtures/policies/quote-policy.json
 
 # 3. Run end-to-end scenarios through the real broker + enclave
-cargo run -p pc-cli -- scenario --name clean
-cargo run -p pc-cli -- scenario --name downscope-session
-cargo run -p pc-cli -- scenario --name replay
-cargo run -p pc-cli -- scenario --name splice-posture
-cargo run -p pc-cli -- scenario --name quote-only-fallback
+cargo run -p zythera-cli -- scenario --name clean
+cargo run -p zythera-cli -- scenario --name downscope-session
+cargo run -p zythera-cli -- scenario --name replay
+cargo run -p zythera-cli -- scenario --name splice-posture
+cargo run -p zythera-cli -- scenario --name quote-only-fallback
 
 # 4. Regenerate the deterministic fixture corpus in fixtures/
-cargo run -p pc-cli -- fixtures --out fixtures
+cargo run -p zythera-cli -- fixtures --out fixtures
 ```
 
 ### Crate map (IETF RATS roles + original C1–C5 mapping)
@@ -99,11 +99,11 @@ cargo run -p pc-cli -- fixtures --out fixtures
 | `crates/attest` | C2 + C3 | Verifier (evidence appraisal) | Nitro CBOR payload & COSE_Sign1 ES384 verify, X.509 chain to pinned root, PCR/nonce/TCB checks, posture token verify, offline `AttestationBundle` verify |
 | `crates/trust-broker` | C4 | Policy engine + relying-party key broker | `policy-v1` composite scoring & 5 decisions, single-use nonce ledger, continuous sessions (down-scope / grace-tick hysteresis / revoke), ECDH+HKDF+AES-GCM key envelope wrapping |
 | `crates/dev-nsm` | C1 (simulated) + posture emitter | Simulator Attester & posture source | Local NSM Root CA & independent Posture Root CA PKIs, NSM quote issuance, signed posture emitter, simulated enclave runtime (`EnclaveInstance`) enforcing scope, key revisions & local TTL |
-| `crates/cli` | C5 | Relying-party CLI | `pc-cli` offline bundle verifier, scenario runner, deterministic fixture generator (`fixtures/`) |
+| `crates/cli` | C5 | Relying-party CLI | `zythera-cli` offline bundle verifier, scenario runner, deterministic fixture generator (`fixtures/`) |
 
 ## 3c. Interactive Trust Lab showcase (WASM + React — deployable to Vercel / Netlify)
 
-The **same Rust verifier, trust broker and simulator** used in `pc-cli` is compiled to WebAssembly (`crates/wasm`, `wasm-bindgen`) and runs **entirely inside the visitor's browser** — static site hosting only, zero backend needed.
+The **same Rust verifier, trust broker and simulator** used in `zythera-cli` is compiled to WebAssembly (`crates/wasm`, `wasm-bindgen`) and runs **entirely inside the visitor's browser** — static site hosting only, zero backend needed.
 
 ![Live Threat Lab](docs/images/trust-lab-clean.png)
 
@@ -125,7 +125,7 @@ npm run build      # tsc --noEmit && vite build -> web/dist/ (static files)
 npm run preview    # serves production build on http://localhost:4173
 ```
 
-- Compiled WASM artifacts (`web/src/wasm/pkg/pc_wasm_bg.wasm`, ~1.45 MB raw, ~556 KB gzip) are **committed** so Vercel/Netlify build containers only need Node.
+- Compiled WASM artifacts (`web/src/wasm/pkg/zythera_wasm_bg.wasm`, ~1.45 MB raw, ~556 KB gzip) are **committed** so Vercel/Netlify build containers only need Node.
 - Rebuild WASM after Rust changes: `wasm-pack build --release --target web --out-dir web/src/wasm/pkg crates/wasm` and `rm -f web/src/wasm/pkg/.gitignore` (wasm-pack writes `*` into `.gitignore` by default).
 - Five clean tabs in a **light glassmorphism** interface (frosted glass cards over a fixed pastel gradient canvas so scrolling text behind glass is properly blurred; plain typographic status labels, no pill tags): **Lab** (visual 5-step workflow strip, compact scenario launcher, collapsible environment knobs and evidence trace, continuous sessions), **Compute** (`AggregateOnly` vs `FullRaw`), **Verify** (drag/drop, paste, sample gallery, live tamper buttons), **Graph** (live Wiz-style security graph), **Results** (native measured benchmarks + live WASM benchmark). Presentation notes, FAQ, threat-model scope and PCR roles are tucked away at the hidden **`/viva`** subroute (discreet footer link), not in the main navigation.
 - Browser E2E test script (drives real Chrome/Edge, 0 page errors asserted, captures screenshots): `node scripts/e2e-browser.mjs` (requires `playwright-core` installed or `PLAYWRIGHT_CORE_PATH`).
@@ -167,11 +167,11 @@ Because compiled WASM is committed in `web/src/wasm/pkg/`, deployment builds req
 | 2026-11-23 | Enclave runtime binds `trust_mode`, `posture_used`, `scope`, `key_revision` **inside** KMS AEAD ciphertext; enclave enforces monotonic `key_revision` and local TTL self-expiry | Host cannot relabel `quote-only-fallback` or `AggregateOnly` in result bundles, cannot replay older higher-privilege envelopes after down-scope, cannot keep keys alive by dropping `revoke` |
 | 2026-11-25 | `key_released_at_ms` added to signed result preimage and `AttestationBundle` | Offline verifier checks quote freshness at key-release time and compute time within `[key_released_at_ms, expires_at_ms)` — delayed compute during key TTL verifies cleanly |
 | 2026-11-30 | Completed negative-test matrix A1–A15 + hostile-host boundary tests (`docs/negative-tests.md`) | 17 tests in dedicated fail-closed suite; every negative asserts `wrapped_key` is absent on refusal/defer/revoke |
-| 2026-12-02 | Evaluation harness `pc-cli bench`: 3 gates compared — G0 naive launch quote, G1 **strict quote-only** (nonce+TCB+timestamp, no posture), G2 Thread-A broker | Including strong G1 baseline avoids strawman comparison: G1 already blocks crypto/TCB attacks; G2 must prove value on environmental/splicing/replay attacks |
+| 2026-12-02 | Evaluation harness `zythera-cli bench`: 3 gates compared — G0 naive launch quote, G1 **strict quote-only** (nonce+TCB+timestamp, no posture), G2 Thread-A broker | Including strong G1 baseline avoids strawman comparison: G1 already blocks crypto/TCB attacks; G2 must prove value on environmental/splicing/replay attacks |
 | 2026-12-04 | Measured release results committed (`eval/benchmarks.json`, `docs/evaluation-results.md`) | Broker gate mean **4.49 ms** (p95 **4.82 ms**); full attest→release→compute→offline-verify mean **9.25 ms** (p95 **9.61 ms**); policy logic alone **0.161 µs**; hostile FullRaw block rate **25% (G0) -> 50% (G1) -> 100% (G2)** with **0%** benign FullRaw false denial on 3 benign scenarios |
-| 2026-12-07 | WASM bridge `crates/wasm` (`pc-wasm`, `wasm-bindgen`): pure-Rust `LabWorld` + JSON string boundary | Same verifier + broker + simulator runs natively (CLI) and inside browser WebAssembly; 71 native tests + Node `.wasm` execution verified |
+| 2026-12-07 | WASM bridge `crates/wasm` (`zythera-wasm`, `wasm-bindgen`): pure-Rust `LabWorld` + JSON string boundary | Same verifier + broker + simulator runs natively (CLI) and inside browser WebAssembly; 71 native tests + Node `.wasm` execution verified |
 | 2026-12-07 | Bundle `result_json` consistency uses numeric semantic equality (`1945000` == `1945000.0`) | Real bug found by Node WASM roundtrip test: JS `JSON.stringify` drops `.0` on integral floats; semantic numeric comparison accepts JS-formatted bundles while still rejecting value tampering |
-| 2026-12-08 | Showcase frontend: Vite + React + TypeScript SPA loading `pc-wasm` (`--target web`) in browser | Pure static build (`web/dist/`) deployable to Vercel or Netlify with zero serverless functions; offline bundle verification runs client-side so privacy story is literal |
+| 2026-12-08 | Showcase frontend: Vite + React + TypeScript SPA loading `zythera-wasm` (`--target web`) in browser | Pure static build (`web/dist/`) deployable to Vercel or Netlify with zero serverless functions; offline bundle verification runs client-side so privacy story is literal |
 | 2026-12-08 | Committed prebuilt WASM into `web/src/wasm/pkg/` (after removing wasm-pack `*` `.gitignore`) | Deploy build needs Node 20+ only (no rustup/wasm-pack on Vercel/Netlify); `assetsInlineLimit: 0` keeps `.wasm` as cacheable binary asset |
 | 2026-12-08 | Verified production build in headless Chrome via `scripts/e2e-browser.mjs` (not just Node WASM tests) | All 6 tabs exercised via real clicks, cross-tab bundle handoff, ScopeViolation + AggregateOnly flow, JS tamper rejection, live WASM benchmark — `pageErrors=0`, `consoleErrors=0`; screenshots committed |
 | 2026-12-09 | Static-only Vercel/Netlify configs (`netlify.toml`, root + `web/vercel.json`), Node 22 pinned via `engines` and `NODE_VERSION` | Committed WASM + static `web/dist` means zero serverless cold starts or CORS issues; simple `/(.*)` rewrite uses Vercel filesystem-first precedence |

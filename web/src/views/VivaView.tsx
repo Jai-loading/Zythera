@@ -125,11 +125,11 @@ export function VivaView({ onBack }: { onBack: () => void }) {
           <div className="card-body">
             <div className="code-box" style={{ whiteSpace: 'pre-wrap' }}>
 {`cargo test --workspace
-cargo run -p pc-cli -- verify-bundle \\
+cargo run -p zythera-cli -- verify-bundle \\
   --bundle fixtures/bundles/valid-aggregate-scoped.bundle.json \\
   --policy fixtures/policies/quote-policy.json
-cargo run -p pc-cli -- scenario --name downscope-session
-cargo run --release -p pc-cli -- bench --iterations 300 \\
+cargo run -p zythera-cli -- scenario --name downscope-session
+cargo run --release -p zythera-cli -- bench --iterations 300 \\
   --out eval/benchmarks.json --md-out docs/evaluation-results.md
 node scripts/smoke-wasm.mjs`}
             </div>
@@ -150,7 +150,7 @@ node scripts/smoke-wasm.mjs`}
                 ['docs/deployment.md', 'Vercel & Netlify deployment guide'],
               ].map(([path, desc]) => (
                 <li key={path}>
-                  <a href={`https://github.com/Jai-loading/private_compute/blob/main/${path}`} target="_blank" rel="noreferrer"><code>{path}</code></a> — {desc}
+                  <a href={`https://github.com/Jai-loading/Zythera/blob/main/${path}`} target="_blank" rel="noreferrer"><code>{path}</code></a> — {desc}
                 </li>
               ))}
             </ul>

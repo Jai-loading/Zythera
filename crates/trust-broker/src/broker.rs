@@ -124,9 +124,8 @@ impl TrustBroker {
         threat_model: ThreatModelMode,
         broker_seed: [u8; 32],
     ) -> Self {
-        let mut derived = attest::sha384_digest(
-            &[&b"private-compute/kms-dataset-dek/v1"[..], &broker_seed].concat(),
-        );
+        let mut derived =
+            attest::sha384_digest(&[&b"zythera/kms-dataset-dek/v1"[..], &broker_seed].concat());
         let mut dataset_dek = [0u8; 32];
         dataset_dek.copy_from_slice(&derived[..32]);
         derived.zeroize();

@@ -1,6 +1,6 @@
 # Evaluation Results — Latency & Detection Benchmarks (Thread A)
 
-> Generated directly from measured data by `cargo run --release -p pc-cli -- bench --iterations 300 --out eval/benchmarks.json --md-out docs/evaluation-results.md`.
+> Generated directly from measured data by `cargo run --release -p zythera-cli -- bench --iterations 300 --out eval/benchmarks.json --md-out docs/evaluation-results.md`.
 > Every number in the tables below is read programmatically from `eval/benchmarks.json` — never hand-entered.
 
 ## 1. Methodology & honesty notes
@@ -19,17 +19,17 @@
 
 | Component / stage | Iterations | Mean (µs) | p50 (µs) | p95 (µs) | p99 (µs) | Min–Max (µs) |
 |---|---:|---:|---:|---:|---:|---:|
-| `cbor_payload_decode` | 300 | 0.6 | 0.6 | 0.6 | 0.6 | 0.5 – 0.7 |
+| `cbor_payload_decode` | 300 | 0.5 | 0.5 | 0.6 | 0.6 | 0.5 – 0.6 |
 | `cose_parse_structure` | 300 | 0.2 | 0.2 | 0.3 | 0.3 | 0.2 – 0.3 |
-| `es384_cose_signature_verify` | 300 | 356.1 | 352.7 | 389.0 | 410.7 | 345.4 – 423.8 |
-| `x509_chain_verify` | 300 | 1526.5 | 1497.1 | 1700.3 | 1781.6 | 1477.8 – 1896.5 |
-| `quote_verify_full` | 300 | 1890.3 | 1861.3 | 2056.4 | 2188.7 | 1835.0 – 2450.5 |
-| `posture_verify_full` | 300 | 1885.6 | 1850.6 | 2067.5 | 2136.6 | 1824.2 – 2211.9 |
-| `policy_evaluate_only` | 300 | 0.2 | 0.2 | 0.2 | 0.2 | 0.1 – 0.2 |
-| `key_envelope_wrap` | 300 | 999.8 | 982.9 | 1083.5 | 1209.5 | 968.4 – 1249.6 |
-| `enclave_key_unseal` | 300 | 668.0 | 656.6 | 728.3 | 825.0 | 648.8 – 1038.8 |
-| `broker_request_key_release` | 300 | 4488.1 | 4426.3 | 4822.9 | 4933.3 | 4344.4 – 5024.9 |
-| `end_to_end_attest_release_compute_verify` | 300 | 9250.8 | 9209.4 | 9611.8 | 9801.8 | 8976.0 – 9973.5 |
+| `es384_cose_signature_verify` | 300 | 361.9 | 354.3 | 407.5 | 463.6 | 343.9 – 475.8 |
+| `x509_chain_verify` | 300 | 1534.7 | 1493.8 | 1742.4 | 1946.8 | 1446.5 – 2273.4 |
+| `quote_verify_full` | 300 | 1893.1 | 1858.9 | 2103.1 | 2211.6 | 1799.5 – 2388.0 |
+| `posture_verify_full` | 300 | 1908.8 | 1871.6 | 2132.2 | 2262.9 | 1801.3 – 2602.1 |
+| `policy_evaluate_only` | 300 | 0.3 | 0.3 | 0.3 | 0.3 | 0.2 – 0.4 |
+| `key_envelope_wrap` | 300 | 1045.9 | 1023.5 | 1155.9 | 1361.2 | 992.2 – 1778.8 |
+| `enclave_key_unseal` | 300 | 679.6 | 667.3 | 756.0 | 810.2 | 648.6 – 1027.3 |
+| `broker_request_key_release` | 300 | 4515.4 | 4469.4 | 4824.5 | 4994.0 | 4283.5 – 5363.6 |
+| `end_to_end_attest_release_compute_verify` | 300 | 9393.3 | 9327.7 | 9927.9 | 10437.7 | 8863.5 – 13186.4 |
 
 
 Stage descriptions:

@@ -83,8 +83,7 @@ impl FixtureWorld {
 
     pub fn fresh_nonce(counter: u64) -> Vec<u8> {
         // 32-byte nonce derived deterministically from counter for reproducible fixtures
-        attest::sha384_digest(format!("private-compute/fixture-nonce/{counter}").as_bytes())
-            .to_vec()
+        attest::sha384_digest(format!("zythera/fixture-nonce/{counter}").as_bytes()).to_vec()
     }
 
     pub fn make_quote(

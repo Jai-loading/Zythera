@@ -1,12 +1,12 @@
 [package]
-name = "pc-cli"
-description = "C5: CLI for private_compute — offline bundle verification, scenario runs, deterministic fixture generation"
+name = "zythera-cli"
+description = "C5: CLI for Zythera — offline bundle verification, scenario runs, deterministic fixture generation"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "pc-cli"
+name = "zythera-cli"
 path = "src/main.rs"
 
 [dependencies]

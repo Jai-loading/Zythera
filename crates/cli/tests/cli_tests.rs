@@ -1,8 +1,8 @@
-use pc_cli::fixtures::{generate_fixtures, FixtureManifest};
 use std::process::Command;
+use zythera_cli::fixtures::{generate_fixtures, FixtureManifest};
 
 fn bin() -> &'static str {
-    env!("CARGO_BIN_EXE_pc-cli")
+    env!("CARGO_BIN_EXE_zythera-cli")
 }
 
 #[test]
@@ -21,7 +21,7 @@ fn generated_fixtures_match_manifest_expectations_via_cli_exit_codes() {
             .arg("--policy")
             .arg(&policy_path)
             .output()
-            .expect("run pc-cli");
+            .expect("run zythera-cli");
         let code = out.status.code().unwrap_or(-1);
         if entry.expected_valid {
             assert_eq!(
@@ -52,9 +52,9 @@ fn generated_fixtures_match_manifest_expectations_via_cli_exit_codes() {
 fn scenarios_and_help_run_cleanly() {
     let help = Command::new(bin()).arg("help").output().unwrap();
     assert!(help.status.success());
-    assert!(String::from_utf8_lossy(&help.stdout).contains("pc-cli"));
+    assert!(String::from_utf8_lossy(&help.stdout).contains("zythera-cli"));
 
-    for s in pc_cli::scenarios::SCENARIO_NAMES {
+    for s in zythera_cli::scenarios::SCENARIO_NAMES {
         let out = Command::new(bin())
             .arg("scenario")
             .arg("--name")

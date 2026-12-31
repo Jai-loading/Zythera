@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   optimizeDeps: {
-    exclude: ['pc-wasm'],
+    exclude: ['zythera-wasm'],
   },
   build: {
     target: 'es2022',

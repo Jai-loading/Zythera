@@ -1,5 +1,5 @@
 [package]
-name = "pc-wasm"
+name = "zythera-wasm"
 description = "wasm-bindgen bridge exposing Trust Lab simulator, verifier, trust broker and offline bundle verifier to browser TypeScript"
 version.workspace = true
 edition.workspace = true

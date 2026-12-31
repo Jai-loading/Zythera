@@ -1,5 +1,5 @@
-import init, { WasmTrustLab } from './pkg/pc_wasm.js';
-import wasmUrl from './pkg/pc_wasm_bg.wasm?url';
+import init, { WasmTrustLab } from './pkg/zythera_wasm.js';
+import wasmUrl from './pkg/zythera_wasm_bg.wasm?url';
 import type {
   ActionResult,
   AttestationBundle,

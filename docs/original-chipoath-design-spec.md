@@ -1,4 +1,4 @@
-# ChipOath — Attested Private Compute (working title)
+# ChipOath — Attested Zythera (working title)
 
 > **Status:** Phase −1 (design). This document is the initial problem/solution statement.
 > It is intentionally incomplete and will be revised as design decisions are settled and

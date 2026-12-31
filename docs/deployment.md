@@ -12,7 +12,7 @@
 
 - The web app is a **pure static SPA** (`web/` — Vite + React + TypeScript) loading Rust-compiled **WebAssembly** directly in the browser.
 - There are **no serverless functions, databases or environment secrets** — offline bundle verification literally runs inside the visitor's browser tab, so there is nothing to keep online.
-- The compiled WASM module (`web/src/wasm/pkg/pc_wasm_bg.wasm`, ~1.45 MB raw / ~556 KB gzip) and its JS/TS glue are **committed into git** (we removed wasm-pack's default `*` `.gitignore`).
+- The compiled WASM module (`web/src/wasm/pkg/zythera_wasm_bg.wasm`, ~1.45 MB raw / ~556 KB gzip) and its JS/TS glue are **committed into git** (we removed wasm-pack's default `*` `.gitignore`).
 - `npm run build` in `web/` runs `tsc --noEmit && vite build` — TypeScript + Vite only. Vite emits `.wasm` as a separate hashed binary asset under `dist/assets/` (`assetsInlineLimit: 0`) with no Rust toolchain needed.
 - Node requirement: **Node 22** (`engines.node = ">=22.0.0"`, `netlify.toml` `NODE_VERSION = "22"`). Vite 8 requires modern Node 20.19+/22.12+; pinning Node 22 avoids build-image defaults that are too old.
 
@@ -23,7 +23,7 @@
 ### Via Netlify dashboard
 
 1. Push repo to GitHub (`main` branch).
-2. Netlify → **Add new site → Import an existing project** → pick `Jai-loading/private_compute`.
+2. Netlify → **Add new site → Import an existing project** → pick `Jai-loading/Zythera`.
 3. Netlify reads root [`netlify.toml`](../netlify.toml) automatically:
    - **Base directory:** `web`
    - **Build command:** `npm ci && npm run build`

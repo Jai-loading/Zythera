@@ -66,7 +66,7 @@ pub fn result_preimage(
     result_digest: &[u8; 48],
 ) -> Vec<u8> {
     let mut out = Vec::with_capacity(160 + job_id.len() + session_id.len() + scope.len());
-    out.extend_from_slice(b"private-compute/result/v1\0");
+    out.extend_from_slice(b"zythera/result/v1\0");
     for part in [
         job_id.as_bytes(),
         session_id.as_bytes(),
