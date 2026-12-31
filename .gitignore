@@ -12,3 +12,6 @@ dist/
 # Local tool caches
 .vscode/
 .idea/
+
+# Separate interactive educational site (deployed independently, never pushed to GitHub)
+/explainer/
