@@ -13,13 +13,13 @@ npm run dev          # prints a local URL like http://localhost:5173
 ```
 
 > One-sentence framing while it opens:
-> “A TEE quote proves which enclave binary booted. It says nothing about whether the surrounding host’s firewall, patch level or IAM role just became exploitable. This is a key-release broker that checks both, continuously.”
+> “A TEE quote proves which enclave binary booted. It says nothing about whether the surrounding host’s firewall, patch level or IAM role just became exploitable. This is a key-release broker that checks both, continuously.” The 5-step strip at the top shows the whole flow: Attest → Posture → Bind → Decide → Unseal.
 
 ---
 
 ## Minute 0–1: Clean release (the happy path)
 
-1. Stay on **Live Threat Lab**. In group **1 · Posture risk landscape**, click **Clean baseline**.
+1. Stay on **Lab**. In group **1 · Posture risk landscape**, click **Clean**.
 2. Point to the result:
    - Decision shows **RELEASE** with score **100**.
    - Scope is **FullRaw** (raw records and aggregates).
@@ -28,10 +28,10 @@ npm run dev          # prints a local URL like http://localhost:5173
 
 ## Minute 1–2: Why quote-only is not enough (environmental attacks)
 
-1. Click **Public IP exposure** in group 1.
+1. Click **Public IP** in group 1.
    - Result is **RELEASE-SCOPED** with score **74** and scope **AggregateOnly**.
    - Say: “The enclave is still running the exact pinned binary — quote-only KMS policy would hand over the full key. Here the environment carries elevated risk, so we release a narrower key.”
-2. Click **Sealed Compute** tab, then click **Decrypt & Export Raw Rows**.
+2. Click **Compute** tab, then click **Decrypt & Export Raw Rows**.
    - Red denial card appears with **ScopeViolation**. No result bundle is signed.
    - Say: “The measured enclave code refuses raw rows under an AggregateOnly envelope before producing output.”
 3. Click **Compute Aggregate Stats**.
@@ -39,35 +39,35 @@ npm run dev          # prints a local URL like http://localhost:5173
 
 ## Minute 2–3: Toxic combination & cross-host splicing
 
-1. Go back to **Live Threat Lab** and click **Toxic combination**.
+1. Go back to **Lab** and click **Toxic combo**.
    - Decision is **DEFER**, score **0**, and **no key material** is released. All three legs light up (internet exposed, critical KEV, admin IAM).
-2. Click **Cross-host splice (A10)** in group 3.
+2. Click **Host splice (A10)** in group 3.
    - Decision is **REFUSE**, and reason codes include `environment_binding_mismatch`.
    - Point to the trace: quote verification **passed** and posture verification **passed** individually — both tokens are genuinely signed — yet binding rejects it.
    - Say: “That is the failure mode of bolting Wiz onto KMS with an AND. A clean neighbor’s genuine posture report gets rejected here because its `module_id` and `PCR3` do not match the quote’s.”
 
 ## Minute 3–4: Continuous re-attestation, down-scoping and revocation
 
-1. Click **Clean baseline** → this opens a clean session with a `FullRaw` key. Note `session_id` in **Continuous sessions** table (focus session).
-2. Do **not** click a new-key preset. Instead, scroll to **Environment knobs** on the left and change:
+1. Click **Clean** → this opens a clean session with a `FullRaw` key. Note `session_id` in **Continuous sessions** table (focus session).
+2. Do **not** click a new-key preset. Instead, click **Customize** to open **Environment knobs** and change:
    - Network exposure → **internal**, and open **SSH port 22**, and IAM → **broad**.
    - Watch **Preview score** in the knobs card update immediately (from Rust), then click **Re-attest focused now**.
    - Expected: **release-scoped**, `down_scoped` note, session scope in table moves to **AggregateOnly**, enclave raw rows now blocked while aggregates still work.
-3. Now set knobs to a toxic combination (or click **Toxic combination** preset to load knobs — note that clicking a preset button runs a fresh *new* key request, so for pure session re-attestation use the knobs + **Re-attest focused now**) and click **Re-attest focused now**.
+3. Now set knobs to a toxic combination (or click **Toxic combo** preset to load knobs — note that clicking a preset button runs a fresh *new* key request, so for pure session re-attestation use the knobs + **Re-attest focused now**) and click **Re-attest focused now**.
    - Expected on the existing session: **REVOKE**. Session leaves the active table, and **Inside enclave** shows its key purged.
 4. Mention the hostile-host backstop: “Even if the attacker’s host blocks re-attestation and drops our revoke messages, the envelope’s local TTL makes the enclave refuse and purge the key at `expires_at_ms`.” (Demonstrate with **+60s clock only** on a scoped session, then **Compute Aggregate Stats** → `KeyExpired`.)
 
 ## Minute 4–4.5: Malicious provider fallback (honest threat model)
 
 1. In the top bar switch threat regime from **R1 · Honest-but-curious CSP** to **R2 · Malicious CSP**.
-2. Click **Toxic combination** preset.
+2. Click **Toxic combo** preset.
    - Decision is **RELEASE** with **quote-only-fallback** mode and `posture used: ignored`.
    - Say proactively before the examiner asks: “If the provider itself lies about posture, trusting posture can make you *less* safe than baseline. So we drop posture weighting and gate on hardware evidence only — and we label the result bundle `quote-only-fallback` so auditors know assurance was weaker. Hard quote checks like wrong PCR0 still refuse.”
 3. Switch back to **R1**.
 
 ## Minute 4.5–5: Offline third-party verification (no server trust)
 
-1. Open **Offline Verifier**.
+1. Open **Verify**.
 2. Click **Tampered scope label (INVALID)** sample → **BUNDLE REJECTED** (`result_signature` fails).
 3. Click **Clean release — FullRaw rows (VALID)** → **BUNDLE VALID OFFLINE**.
 4. Click **Inflate salary** → immediately flips to **BUNDLE REJECTED**.

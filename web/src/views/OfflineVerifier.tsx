@@ -127,9 +127,7 @@ export function OfflineVerifier() {
     <div>
       <div className="disclaimer-strip">
         <span>
-          <strong>100% local verification in your browser.</strong> This page calls Rust&apos;s <code>attest::bundle::verify_bundle_from_json</code> compiled to WebAssembly.
-          No bundle bytes are uploaded anywhere — you can disconnect from the internet and still verify third-party result bundles.
-          Root trust comes from the verifier&apos;s pinned root certificate (simulated Dev NSM Root CA, not AWS hardware).
+          <strong>100% local verification in your browser.</strong> Rust <code>verify_bundle_from_json</code> compiled to WebAssembly — no bundle bytes leave this tab, works offline. Root trust is pinned (simulated Dev NSM Root CA).
         </span>
       </div>
 
@@ -146,9 +144,10 @@ export function OfflineVerifier() {
                   type="button"
                   className={`sample-chip${activeSample === s.label ? ' active' : ''}`}
                   onClick={() => pickSample(s)}
+                  title={s.description}
                 >
                   <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-0)', lineHeight: 1.35, marginBottom: 6 }}>{s.label}</div>
-                  <div className="tiny muted">{s.description}</div>
+                  <div className="tiny muted sample-desc">{s.description}</div>
                   <div className="tiny mt-8" style={{ color: res == null ? 'var(--text-3)' : res ? 'var(--ok-text)' : 'var(--danger-text)', fontWeight: res == null ? 500 : 700 }}>
                     {res == null ? (s.expected_valid ? 'Expected: passes offline check' : 'Expected: fails offline check') : `Last check: ${res ? 'VALID (matches)' : 'INVALID (matches)'}`}
                   </div>
@@ -239,7 +238,7 @@ export function OfflineVerifier() {
               </div>
             </details>
 
-            <div className="section-kicker">Verify from terminal (identical Rust code)</div>
+            <details className="trace-group mt-12"><summary><span>Verify from terminal (identical Rust code)</span></summary><div className="trace-body">
             <div className="code-box" style={{ whiteSpace: 'pre-wrap', fontSize: 11 }}>
 {`cargo run -p pc-cli -- verify-bundle \\
   --bundle fixtures/bundles/valid-full-raw.bundle.json \\
@@ -248,6 +247,7 @@ export function OfflineVerifier() {
 # Exit code 0 = VALID, exit code 1 = INVALID`}
             </div>
             <p className="tiny muted">Committed sample bundles live in <code>fixtures/bundles/</code> in this repo — downloadable from GitHub and verifiable in this tab or via <code>pc-cli</code>.</p>
+            </div></details>
           </Card>
         </div>
 

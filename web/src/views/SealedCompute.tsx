@@ -84,11 +84,13 @@ export function SealedCompute() {
           </div>
         }
       >
-        <div className="grid-4">
-          <div className="callout small"><strong>1 · Client / Vault</strong><br />Payroll dataset encrypted with AES-256-GCM under KMS-held DEK. Only ciphertext sits outside.</div>
-          <div className="callout small"><strong>2 · Enclave attests</strong><br />Ephemeral P-384 key generated inside enclave; NSM signs quote certifying that public_key + PCRs.</div>
-          <div className="callout small"><strong>3 · Broker gates</strong><br />Broker fuses quote + bound posture. On release/release-scoped wraps DEK envelope via ECDH to enclave pubkey only.</div>
-          <div className="callout small"><strong>4 · Scoped compute</strong><br />Enclave unseals DEK, enforces inner scope BEFORE decrypting for raw export, signs result bundle.</div>
+        <div className="workflow-strip compute-steps">
+          {[["1", "Vault", "AES-256-GCM ciphertext"], ["2", "Quote", "PCR0/1/2 + enclave key"], ["3", "Broker", "ECDH-wrapped DEK"], ["4", "Compute", "Scope enforced · signed result"]].map(([n, t, d], i, arr) => (
+            <React.Fragment key={n}>
+              <div className="workflow-step"><span className="workflow-num">{n}</span><span className="workflow-text"><strong>{t}</strong><span>{d}</span></span></div>
+              {i < arr.length - 1 && <span className="workflow-arrow" aria-hidden>→</span>}
+            </React.Fragment>
+          ))}
         </div>
 
         <div className="btn-row mt-12 items-center">
@@ -109,13 +111,13 @@ export function SealedCompute() {
       <div className="compute-layout">
         <div>
           <Card title="Untrusted host view (outside enclave)" subtitle="All a curious/compromised host or hypervisor ever possesses">
-            <HexBlock label="Encrypted payroll dataset in vault (IV || AES-256-GCM ciphertext + tag)" hex={snap.vault.ciphertext_hex_full} previewLen={160} />
+            <HexBlock label="Encrypted payroll dataset in vault (IV || AES-256-GCM ciphertext + tag)" hex={snap.vault.ciphertext_hex_full} previewLen={96} />
             <p className="tiny muted">
               Ciphertext total size: <strong>{formatInt(snap.vault.ciphertext_bytes)} bytes</strong> · {snap.vault.dataset_rows} synthetic rows inside (employee names, salaries, bonuses, tax IDs).
             </p>
-            <div className="callout callout-info small mt-12">
-              Without an unsealed key envelope, the host cannot read salaries. If broker returns <code>defer</code> / <code>refuse</code> / <code>revoke</code>, enclave receives no key material for the session.
-            </div>
+            <details className="trace-group mt-12"><summary><span>How scope is enforced</span></summary><div className="trace-body"><div className="callout callout-info small">
+              Without an unsealed key envelope, the host cannot read salaries. Scope lives inside the AES-GCM-authenticated envelope and is enforced by PCR0-pinned enclave code before raw row decryption.
+            </div></div></details>
 
             <div className="section-kicker">Keys currently resident inside enclave</div>
             {snap.enclave.held_keys.length === 0 ? (

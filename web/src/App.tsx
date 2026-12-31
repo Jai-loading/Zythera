@@ -8,16 +8,20 @@ import { SealedCompute } from './views/SealedCompute';
 import { OfflineVerifier } from './views/OfflineVerifier';
 import { GraphAndThreatModel } from './views/GraphAndThreatModel';
 import { Benchmarks } from './views/Benchmarks';
-import { Faq } from './views/Faq';
+import { VivaView } from './views/VivaView';
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'lab', label: 'Live Threat Lab' },
-  { key: 'compute', label: 'Sealed Compute' },
-  { key: 'verifier', label: 'Offline Verifier' },
-  { key: 'graph', label: 'Security Graph & Model' },
-  { key: 'bench', label: 'Evaluation' },
-  { key: 'faq', label: 'Viva & Docs' },
+const TABS: { key: TabKey; label: string; path: string }[] = [
+  { key: 'lab', label: 'Lab', path: '/' },
+  { key: 'compute', label: 'Compute', path: '/compute' },
+  { key: 'verifier', label: 'Verify', path: '/verify' },
+  { key: 'graph', label: 'Graph', path: '/graph' },
+  { key: 'bench', label: 'Results', path: '/results' },
 ];
+
+function tabFromPath(path: string): TabKey {
+  const found = TABS.find((t) => t.path === path.replace(/\/+$/, '') || (t.path === '/' && path === '/'));
+  return found ? found.key : 'lab';
+}
 
 function LogoSvg() {
   return (
@@ -38,26 +42,47 @@ function LogoSvg() {
 function Shell() {
   const { api, snap, banner, setBanner, tab, setTab, changeThreatModel, refresh } = useLab();
   const isR1 = snap.threat_model === 'honest_but_curious_provider';
+  const [route, setRoute] = useState<string>(() => window.location.pathname);
+
+  const navigate = (path: string) => {
+    if (window.location.pathname !== path) window.history.pushState({}, '', path);
+    setRoute(path);
+    window.scrollTo({ top: 0, left: 0 });
+  };
+
+  useEffect(() => {
+    const onPop = () => setRoute(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    setTab(tabFromPath(route));
+  }, [route, setTab]);
 
   const doReset = () => {
     try {
       api.reset();
       refresh();
-      setBanner({ kind: 'info', text: 'Trust Lab reset to a clean world (fresh broker nonce ledger, no active sessions, clean baseline posture).' });
+      setBanner({ kind: 'info', text: 'Clean world restored (fresh nonce ledger, no active sessions, clean baseline posture).' });
     } catch (e) {
       setBanner({ kind: 'error', text: (e as Error).message });
     }
   };
 
+  if (route === '/viva' || route.startsWith('/viva/')) {
+    return <VivaView onBack={() => navigate('/')} />;
+  }
+
   return (
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand">
+          <div className="brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
             <LogoSvg />
             <div>
               <div className="brand-title">private_compute</div>
-              <div className="brand-sub">Thread A · Context-Aware Continuous Attestation · Trust Broker & Offline Verifier</div>
+              <div className="brand-sub">Thread A · Context-aware key release</div>
             </div>
           </div>
 
@@ -68,21 +93,21 @@ function Shell() {
             </div>
             <div className="threat-switch" title="Switch threat-model regime — affects future key releases and re-attestation ticks">
               <button type="button" className={`threat-opt${isR1 ? ' active-r1' : ''}`} onClick={() => changeThreatModel('honest_but_curious_provider')}>
-                R1 · Honest-but-curious CSP
+                R1 · Honest CSP
               </button>
               <button type="button" className={`threat-opt${!isR1 ? ' active-r2' : ''}`} onClick={() => changeThreatModel('fully_malicious_provider')}>
                 R2 · Malicious CSP
               </button>
             </div>
             <button type="button" className="btn btn-sm btn-ghost" onClick={doReset} title="Reset simulator world to clean baseline">
-              Reset lab
+              Reset
             </button>
           </div>
         </div>
 
         <nav className="nav-tabs" aria-label="Primary sections">
           {TABS.map((t) => (
-            <button key={t.key} type="button" className={`nav-tab${tab === t.key ? ' active' : ''}`} onClick={() => { setBanner(null); setTab(t.key); window.scrollTo({ top: 0, left: 0 }); }}>
+            <button key={t.key} type="button" className={`nav-tab${tab === t.key ? ' active' : ''}`} onClick={() => { setBanner(null); navigate(t.path); }}>
               {t.label}
             </button>
           ))}
@@ -92,7 +117,8 @@ function Shell() {
       <main className="page">
         <div className="disclaimer-strip">
           <span>
-            <strong>Simulator trust anchor, real cryptography.</strong> {snap.sim_disclaimer} All verification, policy and enclave logic is the same Rust code tested natively, compiled to WebAssembly and executed locally in your browser.
+            <strong>Simulated roots, real crypto.</strong> Pinned local PKI · COSE ES384 · X.509 · ECDH/AES-GCM · runs entirely in your browser.{' '}
+            <button type="button" className="link-btn" onClick={() => navigate('/viva')}>What is simulated?</button>
           </span>
         </div>
 
@@ -108,16 +134,13 @@ function Shell() {
         {tab === 'verifier' && <OfflineVerifier />}
         {tab === 'graph' && <GraphAndThreatModel />}
         {tab === 'bench' && <Benchmarks />}
-        {tab === 'faq' && <Faq />}
       </main>
 
       <footer className="footer">
-        <span>
-          private_compute · Thread A (context-aware continuous attestation) · IETF RATS RFC 9334 / EAT RFC 9711 vocabulary · COSE_Sign1 RFC 9052
-        </span>
-        <span>
-          Stack: Rust (p384, minicbor, x509-cert/parser, aes-gcm, hkdf) → WebAssembly · React + TypeScript ·{' '}
-          <a href="https://github.com/Jai-loading/private_compute" target="_blank" rel="noreferrer">github.com/Jai-loading/private_compute</a>
+        <span>private_compute · Thread A · RATS RFC 9334 / COSE_Sign1 RFC 9052</span>
+        <span className="flex items-center gap-8 wrap">
+          <button type="button" className="link-btn" onClick={() => navigate('/viva')}>Presentation notes & docs (/viva)</button>
+          <a href="https://github.com/Jai-loading/private_compute" target="_blank" rel="noreferrer">GitHub</a>
         </span>
       </footer>
     </>

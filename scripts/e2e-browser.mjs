@@ -78,36 +78,36 @@ const shot = async (name) => {
 
 try {
   await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Clean baseline/ }).first().waitFor({ state: 'visible', timeout: 20000 });
+  await page.getByRole('button', { name: 'Clean', exact: true }).waitFor({ state: 'visible', timeout: 20000 });
   console.log('PASS: WASM module loaded and Live Threat Lab rendered');
 
-  await page.getByRole('button', { name: /Clean baseline/ }).first().click();
+  await page.getByRole('button', { name: 'Clean', exact: true }).click();
   await page.locator('.scope-text', { hasText: /^FullRaw$/ }).first().waitFor({ state: 'visible' });
   await shot('trust-lab-clean.png');
 
-  await page.getByRole('button', { name: /^Toxic combination/ }).first().click();
+  await page.getByRole('button', { name: 'Toxic combo', exact: true }).click();
   await page.locator('.decision-text-big', { hasText: /^DEFER$/ }).waitFor({ state: 'visible' });
 
-  await page.getByRole('button', { name: /Wrong PCR0 binary/ }).first().click();
+  await page.getByRole('button', { name: 'Wrong PCR0', exact: true }).click();
   await page.locator('.decision-text-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
 
-  await page.getByRole('button', { name: /Replay last exchange/ }).first().click();
+  await page.getByRole('button', { name: /Replay last/ }).click();
   await page.locator('.decision-text-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
 
-  await page.getByRole('button', { name: /Cross-host splice/ }).first().click();
+  await page.getByRole('button', { name: 'Host splice (A10)', exact: true }).click();
   await page.locator('.decision-text-big', { hasText: /^REFUSE$/ }).waitFor({ state: 'visible' });
   await page.getByText('environment_binding_mismatch').first().waitFor({ state: 'visible' });
 
   await page.getByRole('button', { name: /R2 · Malicious CSP/ }).click();
-  await page.getByRole('button', { name: /^Toxic combination/ }).first().click();
+  await page.getByRole('button', { name: 'Toxic combo', exact: true }).click();
   await page.locator('.decision-text-big', { hasText: /^RELEASE$/ }).first().waitFor({ state: 'visible' });
   await page.getByText('mode: quote-only-fallback').first().waitFor({ state: 'visible' });
-  await page.getByRole('button', { name: /R1 · Honest-but-curious CSP/ }).click();
+  await page.getByRole('button', { name: /R1 · Honest CSP/ }).click();
   console.log('PASS: Presets (clean/toxic/PCR0/replay/splicing) and R2 quote-only fallback verified in browser');
 
-  await page.getByRole('button', { name: /Public IP exposure/ }).first().click();
+  await page.getByRole('button', { name: 'Public IP', exact: true }).click();
   await page.locator('.decision-text-big', { hasText: /^RELEASE-SCOPED$/ }).waitFor({ state: 'visible' });
-  await page.getByRole('button', { name: /Open Sealed Compute demo/ }).click();
+  await page.getByRole('button', { name: /Open in Compute/ }).click();
   await page.getByRole('button', { name: /Decrypt & Export Raw Rows/ }).click();
   await page.getByText('Computation blocked inside enclave').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: /Compute Aggregate Stats/ }).click();
@@ -129,9 +129,9 @@ try {
   await page.getByText('BUNDLE REJECTED').first().waitFor({ state: 'visible' });
   console.log('PASS: Offline Verifier samples, cross-tab handoff and live JS tampering verified');
 
-  await page.getByRole('button', { name: 'Security Graph & Model', exact: true }).click();
-  const kevBtn = page.getByRole('button', { name: /critical KEV/ });
-  if ((await kevBtn.innerText()).startsWith('Add')) await kevBtn.click();
+  await page.getByRole('button', { name: 'Graph', exact: true }).click();
+  const kevBtn = page.getByRole('button', { name: /Critical KEV|Clear KEV/ });
+  if ((await kevBtn.innerText()).startsWith('+')) await kevBtn.click();
   await page.locator('.seg button', { hasText: /^public$/ }).first().click();
   await page.locator('.seg button', { hasText: /^admin$/ }).first().click();
   await page.getByText('Toxic combination: full 3-leg attack path').first().waitFor({ state: 'visible' });
@@ -140,13 +140,17 @@ try {
   }
   console.log('PASS: Live security graph highlights toxic combination attack path');
 
-  await page.getByRole('button', { name: 'Evaluation', exact: true }).click();
+  await page.getByRole('button', { name: 'Results', exact: true }).click();
   await page.getByRole('button', { name: /Run live WASM benchmark/ }).click();
-  await page.getByText('JS Date.now() batched timing').first().waitFor({ state: 'visible', timeout: 60000 });
+  await page.getByText('Batched Date.now() timing').first().waitFor({ state: 'visible', timeout: 60000 });
   console.log('PASS: Live WASM benchmark executed inside browser');
 
-  await page.getByRole('button', { name: 'Viva & Docs', exact: true }).click();
-  await page.getByText('Elevator pitch (examiner-ready)').first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /Presentation notes & docs/ }).click();
+  await page.waitForFunction(() => window.location.pathname === '/viva');
+  await page.getByText('Elevator pitch').first().waitFor({ state: 'visible' });
+  console.log('PASS: /viva hidden subroute renders presentation notes');
+  await page.getByRole('button', { name: /Back to lab/ }).click();
+  await page.waitForFunction(() => window.location.pathname === '/');
 
   if (pageErrors.length > 0) throw new Error(`Uncaught page errors: ${pageErrors.join(' | ')}`);
   console.log('ALL BROWSER E2E CHECKS PASSED (pageErrors=0, consoleErrors=' + consoleErrors.length + ')');

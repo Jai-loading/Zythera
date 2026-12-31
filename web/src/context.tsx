@@ -8,7 +8,7 @@ import type {
   ThreatModelMode,
 } from './types';
 
-export type TabKey = 'lab' | 'compute' | 'verifier' | 'graph' | 'bench' | 'faq';
+export type TabKey = 'lab' | 'compute' | 'verifier' | 'graph' | 'bench';
 
 export interface BannerMsg {
   kind: 'info' | 'warn' | 'error' | 'ok';
